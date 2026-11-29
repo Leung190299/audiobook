@@ -132,3 +132,25 @@ def test_nguon_xem_hoi_theo_lo_nho():
     fetch_channel(fa, "main", ids, end=date(2026, 11, 27))
     traffic_calls = [c for c in fa.calls if c.get("dimensions") == "video,insightTrafficSourceType"]
     assert traffic_calls and all(len(c["filters"].split("==")[1].split(",")) <= 10 for c in traffic_calls)
+
+
+def test_loi_http_ghi_ly_do_google_khong_phai_url_dai(tmp_path, monkeypatch):
+    """Google trả 403 kèm lý do (API chưa bật); báo cáo phải ghi lý do đó, không phải URL dài bị cắt."""
+    import httplib2
+    from googleapiclient.errors import HttpError
+
+    body = json.dumps({"error": {"code": 403, "message": "YouTube Analytics API has not been used in project 123 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/youtubeanalytics.googleapis.com/overview?project=123", "errors": [{"reason": "accessNotConfigured"}]}}).encode()
+    err = HttpError(httplib2.Response({"status": 403}), body, uri="https://youtubeanalytics.googleapis.com/v2/reports?" + "x" * 400)
+
+    class Raising:
+        def reports(self):
+            raise err
+
+    monkeypatch.setattr(report, "credentials_for", lambda ch: object())
+    monkeypatch.setattr(report, "build_analytics", lambda c: Raising())
+    monkeypatch.setattr(report, "video_ids_for", lambda ch: [("v1", "T", "2026-11-20T13:00:00Z")] if ch == "xomque" else [])
+    assert report.main(["--date", "2026-11-28", "--out", str(tmp_path)]) == 0
+    data = json.loads((tmp_path / "so-lieu.json").read_text(encoding="utf-8"))
+    loi = data[1]["loi"][0]
+    assert "accessNotConfigured" in loi and "console.developers.google.com" in loi
+    assert "xxxxxxxx" not in loi

@@ -165,6 +165,20 @@ def render_markdown(data: list[ChannelData], end: date) -> str:
     return "\n".join(out)
 
 
+def _mo_ta_loi(exc: Exception) -> str:
+    """HttpError của Google: lấy mã, reason và message (có link bật API) thay cho URL truy vấn dài."""
+    content = getattr(exc, "content", None)
+    status = getattr(getattr(exc, "resp", None), "status", None)
+    if content:
+        try:
+            err = json.loads(content.decode() if isinstance(content, bytes) else content).get("error", {})
+            reasons = ",".join(e.get("reason", "") for e in err.get("errors", []) if e.get("reason"))
+            return f"HTTP {status or err.get('code')} {reasons}: {err.get('message', '')}"[:600]
+        except (ValueError, AttributeError):
+            pass
+    return str(exc)[:300]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Kéo số liệu Analytics hai kênh cho giám đốc kênh.")
     ap.add_argument("--date", type=date.fromisoformat, default=None, help="ngày làm việc (mặc định hôm nay giờ VN); số liệu tới hết hôm qua")
@@ -188,7 +202,7 @@ def main(argv: list[str] | None = None) -> int:
             d["loi"].append(str(exc))
         except Exception as exc:  # lỗi API khác: ghi lại, không chết
             d = fetch_channel(None, channel, vid_list, end, titles=titles, published=published)
-            d["loi"].append(f"lỗi Analytics {type(exc).__name__}: {str(exc)[:300]}")
+            d["loi"].append(f"lỗi Analytics {type(exc).__name__}: {_mo_ta_loi(exc)}")
         d["so_video_biet"] = len(ids)
         data.append(d)
     try:
