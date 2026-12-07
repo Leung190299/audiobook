@@ -5,6 +5,7 @@
 # fake_stage.sh, và với `auto` in đúng các dòng mà run_daily.sh đọc, kèm tệp chỉ
 # mục thật (run_daily đọc story_title từ đó). Thư mục truyện giả nằm cạnh kit.
 #   FAKE_STICK_FAIL   lệnh này (import | auto) sẽ exit 1
+#   FAKE_STICK_SHORT  khác rỗng: chỉ mục có shorts_prefix (bộ người que đã dựng một Short móc)
 set -u
 cmd="$1"; shift
 [[ -n "${FAKE_LOG:-}" ]] && echo "stick $cmd $*" | tr '\n' ' ' >>"$FAKE_LOG" && echo >>"$FAKE_LOG"
@@ -18,7 +19,11 @@ case "$cmd" in
     ;;
   auto)
     mkdir -p "$root/out" "$root/upload"
-    printf '{"story_title": "Chị họ đòi chia quà", "story_id": 1011, "format": "full", "episodes": []}' >"$root/upload/$slug-full.json"
+    if [[ -n "${FAKE_STICK_SHORT:-}" ]]; then
+      printf '{"story_title": "Chị họ đòi chia quà", "story_id": 1011, "format": "full", "episodes": [], "shorts_prefix": "%s"}' "$root/upload/$slug-shorts" >"$root/upload/$slug-full.json"
+    else
+      printf '{"story_title": "Chị họ đòi chia quà", "story_id": 1011, "format": "full", "episodes": []}' >"$root/upload/$slug-full.json"
+    fi
     echo "▶ autoboard"
     echo "Đã render 1 video vào $root/out"
     echo "Video full đã đổi tên: $root/out/$slug.mp4"

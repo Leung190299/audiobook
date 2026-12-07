@@ -759,6 +759,41 @@ def test_nguoi_que_thay_stage_3_7_bang_import_va_auto(tmp_path: Path):
     assert "Người que xong" in run.stdout
 
 
+def test_nguoi_que_short_moc_thi_dang_kem_mot_short_cua_bo_nguoi_que(tmp_path: Path):
+    """07/12/2026: AUDIOBOOK_SHORTS=hook -- mỗi tập một Short móc do bộ người que
+    dựng (tiền tố nằm trong chỉ mục), không chạy stage 7 cũ (3 trích đoạn)."""
+    run = _run(tmp_path, ["--upload"], legacy=False, video_nen=True, AUDIOBOOK_SHORTS="hook",
+               AUDIOBOOK_RENDERER="stickman", STICK_KIT=_stick_kit(tmp_path), FAKE_STORY_ID="1011", FAKE_STICK_SHORT="1")
+    assert run.exit_code == 0, run.stdout
+    assert not run.called("shorts.cli")
+    slug = _stick_calls(run)[0].split(" ")[2]
+    upload = run.call_for("upload.episodes_cli")
+    assert f"stories/{slug}/upload/{slug}-full.json --shorts-prefix " in upload
+    assert upload.endswith(f"stories/{slug}/upload/{slug}-shorts --no-schedule")
+    assert "Short móc" in run.stdout
+
+
+def test_nguoi_que_short_moc_ma_bo_nguoi_que_khong_dung_short_thi_canh_bao(tmp_path: Path):
+    run = _run(tmp_path, ["--upload"], legacy=False, video_nen=True, AUDIOBOOK_SHORTS="hook",
+               AUDIOBOOK_RENDERER="stickman", STICK_KIT=_stick_kit(tmp_path), FAKE_STORY_ID="1011")
+    assert run.exit_code == 0, run.stdout
+    assert "--shorts-prefix" not in run.call_for("upload.episodes_cli")
+    assert "không dựng Short nào" in run.stdout
+
+
+def test_nguoi_que_shorts_tat_thi_khong_dang_short_du_chi_muc_co(tmp_path: Path):
+    run = _run(tmp_path, ["--upload"], legacy=False, video_nen=True, AUDIOBOOK_SHORTS="0",
+               AUDIOBOOK_RENDERER="stickman", STICK_KIT=_stick_kit(tmp_path), FAKE_STORY_ID="1011", FAKE_STICK_SHORT="1")
+    assert run.exit_code == 0, run.stdout
+    assert "--shorts-prefix" not in run.call_for("upload.episodes_cli")
+
+
+def test_short_moc_voi_khung_tinh_thi_khong_chay_stage_7_cu(tmp_path: Path):
+    run = _run(tmp_path, legacy=False, video_nen=True, AUDIOBOOK_SHORTS="hook")
+    assert run.exit_code == 0, run.stdout
+    assert not run.called("shorts.cli") and not run.called("shorts.tiktok")
+
+
 def test_nguoi_que_doc_tu_file_env_va_khong_can_upload(tmp_path: Path):
     kit = _stick_kit(tmp_path)
     run = _run(tmp_path, legacy=False, video_nen=True, dotenv=f"AUDIOBOOK_RENDERER=stickman\nSTICK_KIT={kit}\n")

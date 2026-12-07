@@ -138,8 +138,26 @@ voice_blocklist:
   - "không phải là người"
   - "quỷ"
   - "yêu quái"
+  # 07/12: cụm cầu cao nhưng không phải đề tài truyện của kênh (giọng đọc, tiên hiệp,
+  # tác phẩm văn học "Số đỏ", tên người đọc, đài phát thanh, bối cảnh nước ngoài).
+  - "giọng đọc"
+  - "tiên giả"
+  - "hồng hoang"
+  - "số đỏ"
+  - "kim thanh"
+  - "vov"
+  - "đài loan"
+  # Tên cơ sở có thật: tiêu đề phải mở bằng nguyên văn cụm, không gán truyện hư cấu cho nơi thật.
+  - "nhân ái"
 # Cụm phải chứa ít nhất một từ gia đình/đời thường để đúng kênh.
 voice_allowlist:
+  # 07/12: ngách mở rộng 12/11 đã có hạt giống nhưng chưa vào đây nên Giọng chỉ 1 điểm,
+  # cụm cầu cao như "viện dưỡng lão tư nhân" không bao giờ đạt ngưỡng 7.
+  - "viện dưỡng lão"
+  - "người già"
+  - "nhân quả"
+  - "làng quê"
+  - "đơn thân"
   - "mẹ chồng"
   - "nàng dâu"
   - "con dâu"
@@ -179,5 +197,9 @@ voice_allowlist:
 
 # Tổng điểm 4 cột tối thiểu để một cụm được dùng; dưới ngưỡng thì rơi về kho.
 min_score: 7
+# Cột Cầu tối thiểu được ưu tiên. Chẩn đoán kênh 07/12: mọi truyện dài chỉ được hiện
+# 9-57 lần vì cụm được chọn toàn Cầu 1 (không ai gõ). Cụm Cầu >= 2 được thử trước;
+# hết mới xuống cụm Cầu thấp (có cảnh báo trong log). 0 = tắt ưu tiên.
+min_demand: 2
 # Cụm đã dùng trong N ngày gần đây không được chọn lại.
 used_window_days: 30

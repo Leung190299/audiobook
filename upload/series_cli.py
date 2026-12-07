@@ -233,9 +233,11 @@ def run(
             )
             thumbnail_path = None
 
+        # keep_title (07/12/2026): Short móc mỗi tập mang tiêu đề riêng của nó; khuôn
+        # "<truyện> — Trích đoạn N/T" là dấu hiệu hàng loạt mà đánh giá 19/11 đã chỉ ra.
         title = (
             f"{story_title} — Trích đoạn {part.number}/{len(all_parts)}"
-            if story_title
+            if story_title and not metadata.get("keep_title")
             else metadata["title"]
         )
         extra = {}

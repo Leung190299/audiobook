@@ -180,8 +180,18 @@ async def run(args) -> int:
             print(f"Cụm '{args.phrase}' không có trong các cụm đạt ngưỡng.")
             return 3
         good = forced
+    elif config.min_demand > 0:
+        # Chẩn đoán kênh 07/12/2026: truyện dài chỉ được hiện 9-57 lần vì cụm được chọn
+        # toàn cầu thấp (không ai gõ). Cụm có cầu thật đi trước, hết mới tới cụm còn lại.
+        strong = [c for c in good if c.demand >= config.min_demand]
+        print(f"Cụm cầu từ {config.min_demand}: {len(strong)}/{len(good)} cụm đạt ngưỡng.")
+        good = strong + [c for c in good if c.demand < config.min_demand]
 
+    warned = False
     for cluster in good[:TOP_CANDIDATES]:
+        if config.min_demand > 0 and not args.phrase and cluster.demand < config.min_demand and not warned:
+            print(f"CẢNH BÁO: hết cụm cầu từ {config.min_demand}, dùng cụm cầu thấp hơn.")
+            warned = True
         print(f"Từ khóa: {cluster.phrase}")
         hit = find_bank_story(cluster.phrase, bank.stories, taken)
         if hit is not None:

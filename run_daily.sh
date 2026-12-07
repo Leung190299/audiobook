@@ -77,6 +77,8 @@ env_get() {
 : "${AUDIOBOOK_FORMAT:=$(env_get AUDIOBOOK_FORMAT)}"
 : "${AUDIOBOOK_TOPIC:=$(env_get AUDIOBOOK_TOPIC)}"
 # Đánh giá kênh 19/11: 3-4 truyện/tuần và dừng Shorts "Trích đoạn".
+# AUDIOBOOK_SHORTS: 0 = không Short; 1 = 3 trích đoạn kiểu cũ (stage 7, khung tĩnh);
+# hook = một Short móc mỗi tập do bộ người que dựng (thử nghiệm 2 tuần từ 07/12).
 : "${AUDIOBOOK_RELEASE_WEEKDAYS:=$(env_get AUDIOBOOK_RELEASE_WEEKDAYS)}"
 : "${AUDIOBOOK_SHORTS:=$(env_get AUDIOBOOK_SHORTS)}"
 USE_SHORTS="${AUDIOBOOK_SHORTS:-1}"
@@ -366,6 +368,18 @@ if [[ "$RENDERER" == "stickman" ]]; then
   require "$EPISODE_COUNT" "Stage 4s: Người que" "$STICK_LOG"
   TITLE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["story_title"])' "$METADATA_INDEX")"
   log "Người que xong: $FINAL_VIDEO (tranh lỗi chưa soát; xem bằng kit/stick sheet $STICK_SLUG)"
+  # 07/12/2026: AUDIOBOOK_SHORTS=hook -- mỗi tập MỘT Short móc (cảnh tiêu đề 30 giây,
+  # tiêu đề và mô tả riêng) do bộ người que dựng lúc package; tiền tố nằm trong chỉ
+  # mục. Feed Shorts là nơi duy nhất YouTube còn phát kênh này (chẩn đoán 07/12).
+  if [[ "$USE_SHORTS" == "hook" ]]; then
+    SHORTS_PREFIX="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("shorts_prefix") or "")' "$METADATA_INDEX")"
+    if [[ -n "$SHORTS_PREFIX" ]]; then
+      SHORT_COUNT=1
+      log "Short móc: ${SHORTS_PREFIX}-part-01.mp4"
+    else
+      log "CẢNH BÁO: AUDIOBOOK_SHORTS=hook nhưng bộ người que không dựng Short nào (story.json thiếu \"shorts\")."
+    fi
+  fi
 else
 # --- Stage 3: ảnh nền ---------------------------------------------------------
 # Có video trong assets/backgrounds/ thì BỎ HẲN stage 3: video dài và short đều
@@ -485,7 +499,8 @@ fi
 else
   # Đánh giá kênh 19/11: ~500 Shorts "Trích đoạn" cùng khuôn là dấu hiệu sản xuất
   # hàng loạt -> AUDIOBOOK_SHORTS=0 bỏ hẳn stage 7, 7b; stage 8 không có --shorts-prefix.
-  log "Bỏ Stage 7/7b: Shorts tắt (AUDIOBOOK_SHORTS=0)."
+  # hook (07/12): Short móc chỉ có ở cách dựng người que, khung tĩnh không dựng short nào.
+  log "Bỏ Stage 7/7b: Shorts tắt (AUDIOBOOK_SHORTS=$USE_SHORTS)."
 fi
 
 fi

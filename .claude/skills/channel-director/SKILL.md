@@ -39,6 +39,8 @@ Tệp dùng chung: `output/director/trang-thai.json` (nhịp, tối đã chiếm
 
 Khởi điểm: `main` = drama gia đình, Thứ Tư và Chủ nhật; `xomque` = hồi hộp, tâm linh, học đường, Thứ Hai, Thứ Năm, Thứ Bảy. Tổng không quá một video mới mỗi ngày. Dồn ngày cho kênh có xem trung bình và view/ngày cao hơn trong 14 ngày gần nhất; mỗi lần dồn ghi vào `thu_nghiem` của `trang-thai.json` và giữ ít nhất 14 ngày. Khung mỗi kênh 2–4 video/tuần.
 
+Tạm nghỉ kênh: `AUDIOBOOK_RELEASE_WEEKDAYS_XOMQUE=nghi` trong `.env` làm `toi_trong_ke_tiep` của kênh đó là `null`, tức là không được chọn kênh đó. Từ 07/12/2026 Xóm Que đang tạm nghỉ theo quyết định của người dùng (mỗi tập chỉ 0–5 lượt hiển thị, 7/10 tập trùng kênh chính): không chọn `xomque`, không đề xuất dựng tập mới cho kênh này, chỉ báo số liệu của nó.
+
 ## Rào cản (không ngoại lệ)
 
 - Không xóa video, không đổi cài đặt kênh, không mua gì, không gia hạn token (`invalid_grant` → ghi "việc cần người dùng").

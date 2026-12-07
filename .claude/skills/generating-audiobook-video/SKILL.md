@@ -63,6 +63,14 @@ Layout code: `remotion/src/MainVideo.tsx` → `BrandedLayout.tsx` (centre box wi
 
 The automatic mode skips the two human stages of the kit (looking at every image, mouths): expect ~10% faulty images and no lip movement. To review: `kit/stick sheet <story>`, fix with `redo`/`croptop`, `render`, `package`, replace the file in Studio. Never start a second drawing loop while the pipeline is drawing (16 GB).
 
+## Distribution fixes after the 07/12/2026 diagnosis
+
+`/yt-diagnose` on both channels (log: `~/.claude/youtube/diagnose-log.md`): every long story is stuck at step 1, not shown. Main channel 9–57 impressions per story since publish (CTR 2–12 % when shown); Xóm Que 0–5. Old Shorts were the only thing YouTube still surfaced (130–2,800 impressions each) but nobody clicked the same-template "Trích đoạn N/3". Three rules from that day (two-week trial, re-read around 21/12):
+
+- **Stage 0 prefers phrases people actually type.** `min_demand: 2` in `config/keywords.yaml`: phrases whose Cầu column is ≥ 2 are tried before every other passing phrase; when none is left the log says `CẢNH BÁO: hết cụm cầu từ 2` and the old order continues. A phrase whose core (without "truyện audio" / "nghe truyện" / "truyện về") is 2–5 words must OPEN the title verbatim (`keywords.prompts.title_opening`, enforced in `validate_story`); longer phrases, or ones starting with a banned title start, keep the old "contains the keywords" rule.
+- **One hook Short per episode: `AUDIOBOOK_SHORTS=hook`.** Stickman renderer only: `kit/stick autoboard` writes one entry in `story.json` → `shorts` (sentence 1 up to the last sentence ending before second 38, two hook lines and its own title from the model), `package` renders it with `"keep_title": true`, `run_daily.sh` reads `shorts_prefix` from the kit's index and passes `--shorts-prefix`; `upload.series_cli` then keeps the Short's own title instead of "<story> — Trích đoạn 1/1"; `upload.release` schedules it 5 minutes after the long video. `AUDIOBOOK_SHORTS=1` is still the old three excerpts (frame renderer, stage 7); `0` is no Shorts.
+- **Xóm Que is paused.** `AUDIOBOOK_RELEASE_WEEKDAYS_XOMQUE=nghi` in `.env`: the director sees no free evening on that channel and cannot pick it. Do not build new episodes for it until the user lifts the pause.
+
 ## Cadence: 3–4 stories a week, no Shorts (channel review 19/11/2026)
 
 The 17/11 fixes were not enough (28-day views 48.9k → 20.8k; long videos get a few hundred impressions each; the 2017 karaoke video carries the channel). As a two-week experiment from 19/11:

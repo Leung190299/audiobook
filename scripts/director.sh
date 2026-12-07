@@ -46,14 +46,17 @@ notify() {
   fi
 }
 
+# CLAUDE_BIN đã đặt thì chỉ dùng đúng nó: đặt sai là báo lỗi, KHÔNG dò tiếp. Trước 07/12
+# bài kiểm "không có claude" (CLAUDE_BIN trỏ tệp không tồn tại) vẫn dò ra claude thật
+# ở ~/.local/bin và mở một phiên giám đốc thật mỗi lần chạy pytest.
 CLAUDE="${CLAUDE_BIN:-}"
 if [[ -z "$CLAUDE" ]]; then
   CLAUDE="$(command -v claude 2>/dev/null || true)"
-fi
-if [[ -z "$CLAUDE" || ! -x "$CLAUDE" ]]; then
-  for c in "$HOME/.local/bin/claude" /opt/homebrew/bin/claude /usr/local/bin/claude; do
-    [[ -x "$c" ]] && CLAUDE="$c" && break
-  done
+  if [[ -z "$CLAUDE" || ! -x "$CLAUDE" ]]; then
+    for c in "$HOME/.local/bin/claude" /opt/homebrew/bin/claude /usr/local/bin/claude; do
+      [[ -x "$c" ]] && CLAUDE="$c" && break
+    done
+  fi
 fi
 if [[ -z "$CLAUDE" || ! -x "$CLAUDE" ]]; then
   echo "$(date '+%H:%M:%S') không thấy lệnh claude (CLAUDE_BIN=${CLAUDE_BIN:-trống})" >>"$LOG"

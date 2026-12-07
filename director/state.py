@@ -3,7 +3,7 @@
     python -m director.state --refresh      đọc API hai kênh, ghi output/director/trang-thai.json, in "Trạng thái: <path>"
     python -m director.state --show         in tệp hiện có
 Lỗi của một kênh (token hỏng) chỉ nằm trong mục "loi" của kênh đó; kênh kia vẫn được cập nhật.
-Nhịp: main đọc AUDIOBOOK_RELEASE_WEEKDAYS (mặc định 2,6), xomque đọc AUDIOBOOK_RELEASE_WEEKDAYS_XOMQUE (mặc định 0,3,5); 0 = Thứ Hai.
+Nhịp: main đọc AUDIOBOOK_RELEASE_WEEKDAYS (mặc định 2,6), xomque đọc AUDIOBOOK_RELEASE_WEEKDAYS_XOMQUE (mặc định 0,3,5); 0 = Thứ Hai; "nghi" = kênh tạm nghỉ, không có tối trống.
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from director.report import credentials_for, video_ids_for
 STATE_NAME = "trang-thai.json"
 DEFAULT_WEEKDAYS = {"main": {2, 6}, "xomque": {0, 3, 5}}
 ENV_VAR = {"main": "AUDIOBOOK_RELEASE_WEEKDAYS", "xomque": "AUDIOBOOK_RELEASE_WEEKDAYS_XOMQUE"}
+PAUSED = {"nghi", "none", "off"}   # kênh tạm nghỉ: không có tối trống, giám đốc không chọn kênh đó
 PUBLISH_HOUR = 20
 LAST_START_HOUR = 18          # sau giờ này không lấy tối hôm nay nữa (video chưa kịp dựng/đăng)
 WINDOW_DAYS = 7
@@ -41,6 +42,8 @@ def channel_weekdays(channel: str, env: Mapping[str, str] | None = None, warning
     raw = (env.get(ENV_VAR[channel]) or "").strip()
     if not raw:
         return set(DEFAULT_WEEKDAYS[channel])
+    if raw.lower() in PAUSED:
+        return set()
     try:
         days = {int(x) for x in raw.split(",") if x.strip()}
         if not days or not days <= set(range(7)):

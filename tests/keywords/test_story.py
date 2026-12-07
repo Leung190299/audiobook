@@ -106,3 +106,38 @@ def test_tieu_de_trung_khuon_ba_chu_dau_hoac_cuoi_bi_chan():
     assert title_template_clash("Mẹ Kế Giấu Sổ Đỏ, Tôi Mời Công Chứng Đến Nhà", co) is None
     d = _ok(); d["title"] = "Bác Họ Đòi Chia Đất Làng Quê, Tôi Mời Công Chứng"; d["thumb_keywords"] = ["Công Chứng"]
     assert any("trùng khuôn" in p for p in validate_story(d, "bác họ đòi chia đất", co))
+
+
+# --- tiêu đề mở bằng đúng cụm người xem gõ (07/12/2026) ------------------------
+
+def test_core_phrase_bo_tien_to_the_loai():
+    from keywords.story import core_phrase
+
+    assert core_phrase("truyện audio nhà chồng ở miễn phí") == "nhà chồng ở miễn phí"
+    assert core_phrase("nghe truyện người già") == "người già"
+    assert core_phrase("truyen ve nhan qua bao ung") == "nhan qua bao ung"
+    assert core_phrase("truyện hay làng quê") == "làng quê"
+    assert core_phrase("viện dưỡng lão tư nhân") == "viện dưỡng lão tư nhân"
+
+
+def _vdl(title, thumb):
+    d = _ok(); d["title"] = title; d["thumb_keywords"] = [thumb]
+    return validate_story(d, "truyện audio viện dưỡng lão tư nhân", [])
+
+
+def test_cum_ngan_thi_tieu_de_phai_mo_dau_bang_dung_cum_do():
+    assert _vdl("Viện Dưỡng Lão Tư Nhân Thu Thêm Phí, Tôi Lôi Hợp Đồng", "Hợp Đồng") == []
+    problems = _vdl("Con Trai Gửi Tôi Vào Viện Dưỡng Lão Tư Nhân, Tôi Lôi Sổ", "Lôi Sổ")
+    assert len(problems) == 1 and "MỞ ĐẦU" in problems[0] and "Viện Dưỡng Lão Tư Nhân" in problems[0]
+
+
+def test_cum_khong_dau_van_khop_tieu_de_co_dau():
+    d = _ok(); d["title"] = "Nhân Quả Báo Ứng Đến Sớm, Tôi Mở Camera Giữa Đám Giỗ"; d["thumb_keywords"] = ["Mở Camera"]
+    assert validate_story(d, "truyen ve nhan qua bao ung", []) == []
+
+
+def test_cum_dai_hoac_mo_bang_chu_cam_thi_chi_can_chua_tu_khoa():
+    d = _ok(); d["title"] = "Mẹ Chồng Trọng Sinh Về Thập Niên 90, Tôi Mở Sổ Nợ"; d["thumb_keywords"] = ["Sổ Nợ"]
+    assert validate_story(d, "truyện audio trọng sinh về thập niên 90", []) == []
+    d = _ok(); d["title"] = "Em Chồng Ăn Cá Tôi Mua, Mẹ Chồng Cho Cả Nhà Ăn Đậu Phụ"; d["thumb_keywords"] = ["Đậu Phụ"]
+    assert validate_story(d, "truyện audio mẹ chồng mang cá tôi mua cho em chồng cho cả nhà ăn đậu phụ", []) == []
