@@ -35,6 +35,9 @@ class KeywordConfig:
     voice_blocklist: list[str] = field(default_factory=list)
     voice_allowlist: list[str] = field(default_factory=list)
     min_score: int = 7
+    # Cột Cầu tối thiểu được ưu tiên (0 = không ưu tiên): cụm đạt mức này được thử
+    # trước mọi cụm khác dù tổng điểm thấp hơn (chẩn đoán kênh 07/12/2026).
+    min_demand: int = 0
     used_window_days: int = 30
 
     @classmethod
@@ -48,6 +51,7 @@ class KeywordConfig:
             voice_blocklist=[str(w).lower() for w in data.get("voice_blocklist") or []],
             voice_allowlist=[str(w).lower() for w in data.get("voice_allowlist") or []],
             min_score=int(data.get("min_score", 7)),
+            min_demand=int(data.get("min_demand", 0)),
             used_window_days=int(data.get("used_window_days", 30)),
         )
 

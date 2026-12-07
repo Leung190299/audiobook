@@ -26,3 +26,10 @@ def test_prompt_bien_tap_lan_hai_giu_tieu_de_va_tranh_boi_canh_cu():
     p = build_keyword_story_edit_prompt("bố mẹ nuôi", '{"title": "X"}', ["Ở phường Ô Chợ Dừa, Hà Nội, tôi là Mai"])
     assert '"title" chỉ sửa' in p and "Ô Chợ Dừa" in p
     assert "CÚ LẬT HAI LỚP" in p and "SỐ LIỆU CỤ THỂ" in p and "NHÂN VẬT PHỤ" in p
+
+
+def test_prompt_cum_ngan_bat_tieu_de_mo_dau_bang_dung_cum():
+    p = build_keyword_story_prompt("truyện audio viện dưỡng lão tư nhân", [], [], [])
+    assert "PHẢI MỞ ĐẦU bằng nguyên văn 'Viện Dưỡng Lão Tư Nhân'" in p
+    dai = build_keyword_story_prompt("truyện audio mẹ kế nuôi con chồng thành tài rồi bị đuổi", [], [], [])
+    assert "PHẢI MỞ ĐẦU bằng nguyên văn" not in dai

@@ -7,7 +7,9 @@ import json
 import re
 from pathlib import Path
 
-from keywords.prompts import BANNED_TITLE_STARTS, PREMISE_WORDS, TITLE_MAX_CHARS
+from keywords.prompts import (
+    BANNED_TITLE_STARTS, PREMISE_WORDS, TITLE_MAX_CHARS, core_phrase, title_case, title_opening,
+)
 from keywords.scoring import strip_accents, content_words, phrase_in_text
 from scripts.prompts import MAX_HOOK_WORDS, MAX_QUESTION_WORDS
 from scripts.story_bank import AUTO_ID_START, DEFAULT_AUTO_BANK_PATH
@@ -48,7 +50,13 @@ def validate_story(data: dict, phrase: str, existing_titles: list[str]) -> list[
         problems.append(f"title dài {len(title)} ký tự, tối đa {TITLE_MAX_CHARS}")
     if title.lower().startswith(BANNED_TITLE_STARTS):
         problems.append("title không được mở đầu bằng 'Tôi', 'Trọng Sinh' hay 'Cô Út'")
-    if not phrase_in_text(phrase, title, slack=1 if len(content_words(phrase)) > 3 else 0):
+    core = core_phrase(phrase)
+    opening = title_opening(phrase)
+    if opening and not strip_accents(title).startswith(strip_accents(opening)):
+        problems.append(
+            f"title phải MỞ ĐẦU bằng nguyên văn từ khóa '{title_case(opening)}' (đúng chữ người xem gõ), rồi mới tới xung đột"
+        )
+    elif not opening and not phrase_in_text(core, title, slack=1 if len(content_words(core)) > 3 else 0):
         problems.append(f"title phải chứa các từ chính của từ khóa '{phrase}'")
     if title.lower() in {t.lower() for t in existing_titles}:
         problems.append("title trùng một truyện đã có, đặt tên khác")

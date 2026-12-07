@@ -80,3 +80,12 @@ def test_refresh_kenh_hong_van_co_kenh_kia(monkeypatch, tmp_path):
 def test_load_khong_co_tep_tra_trang_thai_rong(tmp_path):
     s = state.load(tmp_path / "khong-co.json")
     assert s["kenh"] == {} and s["ban_giao"] == {} and s["thu_nghiem"] == []
+
+
+def test_kenh_tam_nghi_thi_khong_co_toi_trong():
+    """07/12/2026: Xóm Que tạm nghỉ dựng tập mới (mỗi tập 0-5 lượt hiển thị)."""
+    w = []
+    assert channel_weekdays("xomque", {"AUDIOBOOK_RELEASE_WEEKDAYS_XOMQUE": "nghi"}, warnings=w) == set()
+    assert w == []
+    now = datetime(2026, 12, 8, 8, 0, tzinfo=VN)
+    assert next_free_evening("xomque", set(), now, set()) is None

@@ -303,6 +303,16 @@ gần trùng nhau). Thử nghiệm 2 tuần:
   (`keywords.story.title_template_clash`).
 - Sau 2 tuần (từ 03/12) so số hiển thị mỗi truyện trong Studio với mức vài trăm hiện nay.
 
+Chẩn đoán 07/12 (`/yt-diagnose`, sổ `~/.claude/youtube/diagnose-log.md`): mọi truyện dài kẹt ở
+bước "không được hiển thị" (kênh chính 9–57 lượt hiện mỗi tập, Xóm Que 0–5). Thử nghiệm 2 tuần,
+đọc lại khoảng 21/12:
+
+- `min_demand: 2` (`config/keywords.yaml`): Stage 0 thử cụm có cột Cầu từ 2 trước; hết mới xuống
+  cụm cầu thấp và ghi `CẢNH BÁO: hết cụm cầu từ 2`. Cụm lõi 2–5 chữ phải đứng đầu tiêu đề nguyên văn.
+- `AUDIOBOOK_SHORTS=hook`: mỗi tập người que một Short móc (cảnh tiêu đề, tiêu đề riêng), bộ người
+  que dựng lúc `package`, đăng kèm ở stage 8 và được `upload.release` hẹn sau video dài 5 phút.
+- `AUDIOBOOK_RELEASE_WEEKDAYS_XOMQUE=nghi`: Xóm Que tạm nghỉ, giám đốc không chọn kênh đó.
+
 ## Dựng hoạt hình người que (27/11/2026)
 
 `AUDIOBOOK_RENDERER=stickman` trong `.env` (mặc định `frame`, chỉ dùng với định dạng

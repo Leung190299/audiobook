@@ -8,6 +8,43 @@ from scripts.topics import TOPICS
 TITLE_MAX_CHARS = 60
 PREMISE_WORDS = (150, 220)
 BANNED_TITLE_STARTS = ("tôi", "trọng sinh", "cô út")
+# Tiền tố thể loại người xem gõ kèm, không phải tên truyện (so không dấu, dài trước).
+_PHRASE_PREFIXES = (
+    ("nghe", "truyen", "audio"), ("truyen", "audio"), ("audio", "truyen"), ("nghe", "truyen"),
+    ("truyen", "hay"), ("truyen", "ve"), ("truyen",),
+)
+OPENING_WORDS = (2, 5)  # cụm lõi dài chừng này thì tiêu đề mở bằng đúng cụm đó
+
+
+def _plain(text: str) -> str:
+    from keywords.scoring import strip_accents
+
+    return strip_accents(text)
+
+
+def core_phrase(phrase: str) -> str:
+    """Cụm người xem gõ, bỏ tiền tố 'truyện audio' / 'nghe truyện' / 'truyện về'..."""
+    words = phrase.lower().split()
+    plain = [_plain(w) for w in words]
+    for prefix in _PHRASE_PREFIXES:
+        if tuple(plain[: len(prefix)]) == prefix and len(words) > len(prefix):
+            return " ".join(words[len(prefix):])
+    return " ".join(words)
+
+
+def title_opening(phrase: str) -> str | None:
+    """Chẩn đoán kênh 07/12/2026: truyện dài không được hiển thị vì tiêu đề không mang
+    đúng chữ người ta gõ. Cụm lõi ngắn (2-5 chữ) thì tiêu đề phải MỞ ĐẦU bằng nó.
+    None = không áp (cụm dài quá, hoặc mở bằng chữ bị cấm đứng đầu tiêu đề)."""
+    core = core_phrase(phrase)
+    lo, hi = OPENING_WORDS
+    if not lo <= len(core.split()) <= hi or core.startswith(BANNED_TITLE_STARTS):
+        return None
+    return core
+
+
+def title_case(text: str) -> str:
+    return " ".join(w.capitalize() for w in text.split())
 
 
 def _topics_block() -> str:
@@ -20,6 +57,12 @@ def build_keyword_story_prompt(
     ev = "\n".join(f"  - {e}" for e in evidence) or "  (chưa kênh nào làm cụm này -- cơ hội từ khóa mới)"
     avoid = "\n".join(f"  - {t}" for t in avoid_titles[-15:]) or "  (trống)"
     lo, hi = PREMISE_WORDS
+    opening = title_opening(phrase)
+    opening_rule = (
+        f"\n  title PHẢI MỞ ĐẦU bằng nguyên văn '{title_case(opening)}' (đúng chữ người xem gõ, viết có dấu), "
+        "ngay sau đó mới tới hành vi quá đáng và cú đáp trả."
+        if opening else ""
+    )
     return f"""Bạn là biên tập viên kho truyện của một kênh YouTube truyện audio tiếng Việt chuyên
 HÀI + VẢ MẶT gia đình, họ hàng, đời thường. Người xem đang gõ tìm cụm này trên YouTube:
 
@@ -48,7 +91,8 @@ LUẬT BẮT BUỘC:
   (người xem gõ gì thì tên truyện có chữ đó), dạng '<kẻ xấu theo quan hệ gia đình> + <hành vi
   quá đáng cụ thể>, <tôi đáp trả bằng một hành động/vật thể>'. Nhân vật chính xưng 'Tôi' trong
   tiêu đề, KHÔNG đặt tên riêng ('Chị Lan') vào tiêu đề; mọi từ phải là từ tiếng Việt thông dụng,
-  đọc to lên nghe xuôi. KHÔNG mở đầu bằng 'Tôi', 'Trọng Sinh' hay 'Cô Út'. Không trùng các tên đã có:
+  đọc to lên nghe xuôi. KHÔNG mở đầu bằng 'Tôi', 'Trọng Sinh' hay 'Cô Út'.{opening_rule}
+  Không trùng các tên đã có:
 {avoid}
 - hook: tối đa {MAX_HOOK_WORDS} từ, là câu đầu tiên của chương 1: một câu thoại gắt đang diễn ra
   (có thể thêm 3-8 từ dẫn trước dấu hai chấm), dùng nháy đơn bên trong.

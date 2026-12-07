@@ -472,3 +472,19 @@ def test_khong_hen_gio_thi_giu_hanh_vi_cu(tmp_path):
     series_cli.run(prefix, limit=10, uploader=uploader, credentials_loader=_fake_credentials)
 
     assert uploader.calls[0]["title"] == "Vô Đối Trả Thù — Phần 1/5"
+
+
+def test_short_co_keep_title_thi_giu_tieu_de_rieng_cua_no(tmp_path):
+    """Thử nghiệm 07/12/2026: mỗi tập một Short móc có tiêu đề riêng; khuôn
+    '<truyện> — Trích đoạn 1/1' chính là thứ đánh giá 19/11 gọi là hàng loạt."""
+    prefix = _make_series(tmp_path, [1])
+    meta_path = tmp_path / f"{prefix.name}-part-01.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta.update(title="Em chồng bưng tô phở ra sân rồi gắt chị dâu #Shorts", keep_title=True)
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    uploader = FakeUploader()
+
+    series_cli.run(prefix, limit=10, uploader=uploader, credentials_loader=_fake_credentials,
+                   story_title="Nhà Chồng Ở Miễn Phí")
+
+    assert uploader.calls[0]["title"] == "Em chồng bưng tô phở ra sân rồi gắt chị dâu #Shorts"
