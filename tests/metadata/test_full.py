@@ -253,3 +253,14 @@ def test_hashtag_trung_khac_hoa_thuong_chi_giu_mot():
 
     dong = [l for l in desc.splitlines() if l.startswith("Hashtags:")][0]
     assert dong == "Hashtags: #truyenaudio #hohang #moi"
+
+
+def test_loi_hen_gio_dung_lich_thu_tu_va_chu_nhat():
+    # Từ 28/11/2026 kênh chỉ phát thứ Tư và Chủ nhật: lời mời không được hứa "mỗi tối".
+    from metadata.full import FULL_CTA, full_pinned_comment
+
+    pinned = full_pinned_comment("Bạn chọn gì?")
+    for text in (FULL_CTA, pinned):
+        assert "20h thứ Tư và Chủ nhật" in text
+        assert "mỗi tối" not in text
+    assert pinned.startswith("❓ Bạn chọn gì?")
