@@ -250,6 +250,8 @@ async def generate_script(
                         fmt=fmt,
                         topic_mode=topic_mode,
                         title=title,
+                        # Dàn ý biên tập tay đã duyệt có nhịp riêng: không ép vai chương theo vị trí.
+                        tension=not (story_mode and story.outline),
                     )
                     + length_note
                 )

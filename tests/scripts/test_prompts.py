@@ -96,3 +96,66 @@ def test_do_dai_full_khoang_20_phut_va_theo_toc_do_doc(monkeypatch, tmp_path):
     assert prompts.FULL_CHAPTERS_RANGE == (7, 9)
     monkeypatch.setattr(prompts, "VOICE_CONFIG_PATH", tmp_path / "missing.yaml")
     assert prompts.tts_speed() == 1.0
+
+
+# --- Đường căng thẳng (08/12/2026: người dùng nghe lại, thấy truyện không có cao trào) ---
+
+
+def test_vai_cua_chuong_theo_vi_tri_tu_cuoi():
+    from scripts.prompts import tension_role
+
+    assert [tension_role(n, 8) for n in range(1, 9)] == [
+        "mo", "leo", "leo", "leo", "leo", "day", "doi_mat", "ha_man"]
+    assert [tension_role(n, 7) for n in (5, 6, 7)] == ["day", "doi_mat", "ha_man"]
+    # Truyện quá ngắn không đủ chỗ cho đáy: giữ hai vai cuối.
+    assert [tension_role(n, 3) for n in (1, 2, 3)] == ["mo", "doi_mat", "ha_man"]
+
+
+def test_chuong_giua_ket_bang_moi_nguy_moi():
+    p = build_chapter_prompt(3, 8, "Chương 3", "Tóm tắt.", fmt="full", topic_mode=True)
+    assert "quá đáng hơn chương trước" in p
+    assert "mối nguy mới" in p
+    assert "nhịp sảng" in p
+
+
+def test_chuong_day_ke_xau_thang_va_khong_co_nhip_sang():
+    p = build_chapter_prompt(6, 8, "Chương 6", "Tóm tắt.", fmt="full", topic_mode=True)
+    assert "chương ĐÁY" in p
+    assert "kẻ xấu thắng" in p
+    assert "mất một thứ cụ thể" in p
+    # Luật giọng kênh đòi mỗi chương một nhịp sảng; chương đáy thì không.
+    assert "1 nhịp sảng" not in p and "miếng hài" in p
+
+
+def test_chuong_doi_mat_bat_ke_xau_phan_don_va_dung_truoc_cu_lat():
+    p = build_chapter_prompt(7, 8, "Chương 7", "Tóm tắt.", fmt="full", topic_mode=True)
+    assert "chương ĐỐI MẶT" in p
+    assert "TỪNG MÓN" in p
+    assert "ít nhất ba lượt phản đòn" in p
+    assert "KHÔNG để kẻ xấu cứng họng ngay" in p
+    assert "chưa mở" in p
+
+
+def test_chuong_ha_man_dien_hau_qua_tai_cho_va_ket_ngan():
+    p = build_chapter_prompt(8, 8, "Chương 8", "Tóm tắt.", fmt="full", topic_mode=True)
+    assert "chương HẠ MÀN" in p
+    assert "NHỜ việc 'tôi' đã làm" in p
+    assert "NGAY TẠI CHỖ" in p
+    assert "100 từ cuối" in p
+    assert "Không bỏ lửng" in p
+
+
+def test_tat_duong_cang_thang_thi_giu_luat_cu_theo_dan_y_da_duyet():
+    p7 = build_chapter_prompt(7, 8, "Chương 7", "Tóm tắt.", fmt="full", topic_mode=True, tension=False)
+    p8 = build_chapter_prompt(8, 8, "Chương 8", "Tóm tắt.", fmt="full", topic_mode=True, tension=False)
+    assert "ĐỐI MẶT" not in p7 and "Chương áp chót" in p7
+    assert "HẠ MÀN" not in p8 and "CHƯƠNG KẾT" in p8
+
+
+def test_dan_y_chu_de_co_duong_cang_thang():
+    from scripts.prompts import build_topic_outline_prompt
+    from scripts.topics import TOPICS
+
+    p = build_topic_outline_prompt(TOPICS["ho_hang_viet"], "quê", "full", [])
+    assert "ĐƯỜNG CĂNG THẲNG" in p
+    assert "Cuối chương:" in p

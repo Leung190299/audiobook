@@ -141,3 +141,13 @@ def test_cum_dai_hoac_mo_bang_chu_cam_thi_chi_can_chua_tu_khoa():
     assert validate_story(d, "truyện audio trọng sinh về thập niên 90", []) == []
     d = _ok(); d["title"] = "Em Chồng Ăn Cá Tôi Mua, Mẹ Chồng Cho Cả Nhà Ăn Đậu Phụ"; d["thumb_keywords"] = ["Đậu Phụ"]
     assert validate_story(d, "truyện audio mẹ chồng mang cá tôi mua cho em chồng cho cả nhà ăn đậu phụ", []) == []
+
+
+def test_twist_dai_theo_khoang_rieng_cua_twist():
+    from keywords.prompts import TWIST_WORDS
+
+    d = _ok()
+    d["twist"] = " ".join(["từ"] * TWIST_WORDS[1])
+    assert validate_story(d, PHRASE, []) == []
+    d["twist"] = " ".join(["từ"] * (TWIST_WORDS[1] + 60))
+    assert any(p.startswith("twist có") for p in validate_story(d, PHRASE, []))
