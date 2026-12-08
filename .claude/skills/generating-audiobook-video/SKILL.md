@@ -98,9 +98,27 @@ The user listened back and found the stories had no climax. Story 1014 showed wh
 - **Chapter roles by position** (`scripts.prompts.tension_role`): 1 = opening, middle = escalation, third from last = **ĐÁY** (the wrongdoer wins the biggest round in public, `tôi` loses something concrete, no comeback, no "nhịp sảng"), second from last = **ĐỐI MẶT** (one continuous scene, evidence one piece at a time, the wrongdoer counterattacks at least three times with different tactics and swings the room once; stops just before the deciding item is opened), last = **HẠ MÀN** (the item opens, consequences are acted out on the spot, only the last ~100 words are the warm ending).
 - **Every middle chapter ends on a new threat**, never on `tôi` feeling ready. A small win is always answered by the wrongdoer.
 - **The deciding proof is planted earlier and exists because of something `tôi` did** (a call, a copy requested, the right person invited). Nobody stands up to rescue `tôi`.
-- The outline prompt carries the same map (`TENSION_OUTLINE_RULE`) and asks each chapter summary to end with `Cuối chương: …`. Stage 0 (`keywords/prompts.py`) asks the premise for what `tôi` stands to lose and the twist (`TWIST_WORDS` 180–260) for four beats: low point, showdown with three counterattacks, reversal earned by `tôi`, consequence.
+- The outline prompt carries the same map (`TENSION_OUTLINE_RULE`) and asks each chapter summary to end with `Cuối chương: …`. Stage 0 (`keywords/prompts.py`) asks the premise for what `tôi` stands to lose and the twist (`TWIST_WORDS` 200–300) for four beats: low point, showdown with three counterattacks, reversal earned by `tôi`, consequence.
 - A bank story with a hand-approved `outline` keeps the old last-two-chapter rules (`tension=False`); its outline already fixes the rhythm.
 - Mechanical checks cannot tell a flat climax from a good one. After changing these prompts, draft one story and read the last three chapters.
+
+## Writing through an outside chat: the file relay (08/12/2026)
+
+`STORY_LLM=relay` (or `--llm relay`) makes stage 0 and stage 1 write each prompt to `$STORY_LLM_RELAY_DIR/cNN-MMM.prompt.txt` and wait (up to an hour) for `cNN-MMM.reply.txt`. `cNN` is one chat session (start a NEW conversation in the outside chat for each), `MMM` the turn inside it. Every check of the pipeline (JSON, lengths, re-asks, shorten requests) still runs. Used on 08/12 when the Gemini cookies had expired and the Claude key was rejected: the user asked for ChatGPT in the browser, and a Claude session pasted each prompt into chatgpt.com with Chrome.
+
+```bash
+STORY_LLM=relay STORY_LLM_RELAY_DIR=output/relay/<name>-s0 uv run python -m keywords.cli --llm relay   # prints "Truyện: <id>"
+STORY_LLM=relay STORY_LLM_RELAY_DIR=output/relay/<name>-s1 uv run python -m scripts.cli --story <id> --format full --llm relay
+scripts/relay/relay_next.sh <dir> <pid>     # waits for the next unanswered prompt, copies it to the clipboard
+scripts/relay/relay_save.sh <dir> c01-001   # saves the clipboard as that reply (strips the Markdown escapes ChatGPT's Copy button adds)
+```
+
+- Run both commands in the background; **`--format full` is required** for stage 1 (the default is the old 16-chapter format).
+- In ChatGPT: click the message box, cmd+a, cmd+v, Return; when the reply has its "Sao chép" button, click it, then `relay_save.sh`. The helpers need a UTF-8 locale for `pbcopy`/`pbpaste` (they set it). The user's clipboard is overwritten.
+- A rerun in the same folder reuses a saved reply when the prompt is unchanged, so a crash costs nothing already written.
+- ChatGPT (free plan, measured on story 1015): writes ~1,000–1,250 words when asked for 690–840 and only trims ~10% when asked to shorten; the whole story came out at 7,553 words. After roughly 13 long turns the conversation was paused until the next day; a new text-only conversation still worked after pasting the outline and the chapters written so far. It returned an empty `short_beats` list, which stage 1 tolerates.
+- Stage 1 now rejects an outline whose chapter count is outside 7–10 for the full format and asks again (`generator.FULL_OUTLINE_CHAPTERS`), instead of writing every chapter and failing QA at the end.
+- The unattended runs (launchd, director) cannot use the relay: nobody is there to paste.
 
 ## Background videos
 

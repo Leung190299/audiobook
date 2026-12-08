@@ -146,3 +146,73 @@ async def test_mat_mang_qua_lau_thi_bao_loi_va_khong_de_luot_treo(monkeypatch):
     with pytest.raises(anthropic.APIConnectionError):
         await chat.send_message("viết dàn ý")
     assert chat._messages == []
+
+
+# --- cầu nối tệp (08/12/2026): viết truyện qua một khung chat ngoài, vd ChatGPT trên trình duyệt ---
+
+
+def test_chon_cau_noi(monkeypatch):
+    monkeypatch.setenv("STORY_LLM", "relay")
+    assert llm.resolve_provider() == "relay"
+
+
+async def test_cau_noi_ghi_loi_dan_ra_tep_va_cho_cau_tra_loi(tmp_path):
+    import asyncio
+
+    chat = llm.RelayClient(tmp_path, poll=0.01, timeout=5).start_chat()
+
+    async def tra_loi():
+        prompt = tmp_path / "c01-001.prompt.txt"
+        while not prompt.exists():
+            await asyncio.sleep(0.01)
+        assert prompt.read_text(encoding="utf-8") == "Viết dàn ý."
+        (tmp_path / "c01-001.reply.txt").write_text("  Dàn ý đây.\n", encoding="utf-8")
+
+    reply, _ = await asyncio.gather(chat.send_message("Viết dàn ý."), tra_loi())
+    assert reply.text == "Dàn ý đây."
+
+
+async def test_cau_noi_danh_so_luot_va_moi_phien_chat_mot_tien_to(tmp_path):
+    # Lời dặn đã nằm sẵn y nguyên thì câu trả lời có sẵn được dùng lại ngay.
+    for name, prompt in (("c01-001", "x"), ("c01-002", "y"), ("c02-001", "z")):
+        (tmp_path / f"{name}.prompt.txt").write_text(prompt, encoding="utf-8")
+        (tmp_path / f"{name}.reply.txt").write_text(name, encoding="utf-8")
+    client = llm.RelayClient(tmp_path, poll=0.01, timeout=1)
+    a = client.start_chat()
+    assert [(await a.send_message("x")).text, (await a.send_message("y")).text] == ["c01-001", "c01-002"]
+    assert (await client.start_chat().send_message("z")).text == "c02-001"
+
+
+async def test_cau_noi_chay_lai_thi_bo_cau_tra_loi_cu_neu_loi_dan_da_doi(tmp_path):
+    # Chạy lại sau khi hỏng giữa chừng: lời dặn y nguyên thì dùng lại câu trả lời đã có,
+    # lời dặn khác (vd hỏi lại vì chương lỗi) thì câu trả lời cũ không còn đúng.
+    (tmp_path / "c01-001.prompt.txt").write_text("lời dặn cũ", encoding="utf-8")
+    (tmp_path / "c01-001.reply.txt").write_text("trả lời cũ", encoding="utf-8")
+    chat = llm.RelayClient(tmp_path, poll=0.01, timeout=0.05).start_chat()
+    with pytest.raises(TimeoutError, match="c01-001"):
+        await chat.send_message("lời dặn mới")
+    assert not (tmp_path / "c01-001.reply.txt").exists()
+
+
+async def test_cau_noi_qua_gio_thi_bao_ten_tep_dang_cho(tmp_path):
+    chat = llm.RelayClient(tmp_path, poll=0.01, timeout=0.05).start_chat()
+    with pytest.raises(TimeoutError, match="c01-001.reply.txt"):
+        await chat.send_message("x")
+
+
+async def test_make_client_cau_noi_doc_thu_muc_tu_bien_moi_truong(monkeypatch, tmp_path):
+    monkeypatch.setenv("STORY_LLM_RELAY_DIR", str(tmp_path / "r"))
+    client = await llm.make_client("relay")
+    assert isinstance(client, llm.RelayClient) and (tmp_path / "r").is_dir()
+
+
+async def test_cau_noi_hai_client_cung_thu_muc_khong_de_ten_tep_len_nhau(tmp_path, monkeypatch):
+    # Stage 0 thử nhiều cụm, mỗi cụm một make_client: client thứ hai phải nối số phiên chat,
+    # không ghi đè c01 của client trước (08/12: lời dặn cụm hai đè mất lời dặn cụm một).
+    monkeypatch.setattr(llm, "_RELAY_CHATS", {})
+    a = llm.RelayClient(tmp_path, poll=0.01, timeout=0.03)
+    b = llm.RelayClient(tmp_path, poll=0.01, timeout=0.03)
+    for client, stem in ((a, "c01-001"), (b, "c02-001")):
+        with pytest.raises(TimeoutError, match=stem):
+            await client.start_chat().send_message(stem)
+    assert (tmp_path / "c01-001.prompt.txt").read_text(encoding="utf-8") == "c01-001"

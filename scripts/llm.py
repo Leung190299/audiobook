@@ -3,6 +3,8 @@
 
     STORY_LLM=claude   # Claude API, cần ANTHROPIC_API_KEY trong .env
     STORY_LLM=gemini   # Gemini web, cần cookie SECURE_1PSID / SECURE_1PSIDTS
+    STORY_LLM=relay    # cầu nối tệp: người (hoặc một phiên Claude lái trình duyệt) dán
+                       # từng lời dặn vào một khung chat ngoài, vd ChatGPT, rồi lưu câu trả lời
 
 Không đặt STORY_LLM thì có ANTHROPIC_API_KEY là dùng Claude, không thì Gemini.
 `scripts.cli --llm` ghi đè cả hai.
@@ -18,13 +20,16 @@ from __future__ import annotations
 
 import asyncio
 import os
+import time
 from dataclasses import dataclass
+from pathlib import Path
 
 import anthropic
 
 CLAUDE = "claude"
 GEMINI = "gemini"
-PROVIDERS = (CLAUDE, GEMINI)
+RELAY = "relay"
+PROVIDERS = (CLAUDE, GEMINI, RELAY)
 
 DEFAULT_CLAUDE_MODEL = "claude-opus-5-5"
 # Opus 5.5 mặc định effort "medium"; truyện dài 15 chương cần giữ mạch nhân vật
@@ -116,10 +121,75 @@ class ClaudeClient:
         return ClaudeChat(self._client, self._model, self._effort)
 
 
+# --- Cầu nối tệp (08/12/2026) -------------------------------------------------
+#
+# Cookie Gemini hết hạn và khóa Claude bị từ chối cùng lúc; người dùng bảo viết truyện
+# bằng ChatGPT trên trình duyệt. Trình duyệt không gọi được từ mã, nên cầu nối chỉ làm
+# việc của một ống dẫn: ghi lời dặn ra `cNN-MMM.prompt.txt` rồi chờ `cNN-MMM.reply.txt`.
+# Ai dán hộ (người, hay một phiên Claude lái Chrome) không quan trọng; mọi bước kiểm của
+# generator (JSON, độ dài, hỏi lại, short_beats) vẫn chạy y như với Gemini.
+# cNN = phiên chat thứ NN của lượt chạy (mỗi phiên là MỘT cuộc trò chuyện mới ở khung
+# chat ngoài), MMM = lượt hỏi thứ MMM trong phiên đó.
+RELAY_DIR_ENV = "STORY_LLM_RELAY_DIR"
+DEFAULT_RELAY_DIR = Path(__file__).resolve().parent.parent / "output" / "relay"
+RELAY_POLL_SECONDS = 2.0
+RELAY_TIMEOUT_SECONDS = 3600.0
+# Số phiên chat đã mở theo thư mục, chung cho mọi RelayClient trong tiến trình: stage 0
+# gọi make_client một lần cho mỗi cụm từ khóa, client sau phải nối số chứ không đè c01.
+_RELAY_CHATS: dict[str, int] = {}
+
+
+class RelayChat:
+    def __init__(self, directory: Path, chat_number: int, poll: float, timeout: float):
+        self._dir = directory
+        self._prefix = f"c{chat_number:02d}"
+        self._poll = poll
+        self._timeout = timeout
+        self._turn = 0
+
+    async def send_message(self, text: str) -> Reply:
+        self._turn += 1
+        stem = f"{self._prefix}-{self._turn:03d}"
+        prompt_path = self._dir / f"{stem}.prompt.txt"
+        reply_path = self._dir / f"{stem}.reply.txt"
+        # Chạy lại sau khi hỏng giữa chừng: lời dặn y nguyên thì dùng lại câu trả lời đã có.
+        same = prompt_path.exists() and prompt_path.read_text(encoding="utf-8") == text
+        if not same:
+            reply_path.unlink(missing_ok=True)
+            prompt_path.write_text(text, encoding="utf-8")
+            print(f"CẦU NỐI: chờ trả lời cho {prompt_path}", flush=True)
+        deadline = time.monotonic() + self._timeout
+        while True:
+            if reply_path.exists():
+                reply = reply_path.read_text(encoding="utf-8").strip()
+                if reply:
+                    return Reply(reply)
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"Cầu nối: quá {self._timeout:.0f}s chưa thấy {reply_path}")
+            await asyncio.sleep(self._poll)
+
+
+class RelayClient:
+    def __init__(self, directory: Path | str, poll: float = RELAY_POLL_SECONDS,
+                 timeout: float = RELAY_TIMEOUT_SECONDS):
+        self._dir = Path(directory)
+        self._dir.mkdir(parents=True, exist_ok=True)
+        self._poll = poll
+        self._timeout = timeout
+        self._key = str(self._dir.resolve())
+
+    def start_chat(self) -> RelayChat:
+        _RELAY_CHATS[self._key] = _RELAY_CHATS.get(self._key, 0) + 1
+        return RelayChat(self._dir, _RELAY_CHATS[self._key], self._poll, self._timeout)
+
+
 async def make_client(provider: str | None = None):
     """Client có `start_chat()` theo mô hình đã chọn."""
-    if resolve_provider(provider) == CLAUDE:
+    chosen = resolve_provider(provider)
+    if chosen == CLAUDE:
         return ClaudeClient()
+    if chosen == RELAY:
+        return RelayClient(os.getenv(RELAY_DIR_ENV) or DEFAULT_RELAY_DIR)
     from gemini_webapi import GeminiClient
 
     client = GeminiClient(os.environ["SECURE_1PSID"], os.environ["SECURE_1PSIDTS"])
