@@ -281,3 +281,42 @@ async def test_cli_story_in_chu_de_va_ghi_history_nhung_khong_chan_trung(
     entries = history.load_history(tmp_path / "history.json")
     assert entries[-1]["premise"] == STORY.premise
     assert entries[-1]["topic"] == STORY.topic
+
+
+# --- đường căng thẳng (08/12/2026) ---
+
+
+def test_prompt_dan_y_co_duong_cang_thang_day_doi_mat_ha_man():
+    p = build_story_outline_prompt(BANK, STORY, "full")
+    assert "ĐƯỜNG CĂNG THẲNG" in p
+    for moc in ("ĐÁY", "ĐỐI MẶT", "HẠ MÀN", "CÀI", "phản đòn", "Cuối chương:"):
+        assert moc in p, moc
+    assert "Không ai tự dưng đứng lên cứu 'tôi'" in p
+    # Cú lật không còn bị dồn vào một chương "gần cuối".
+    assert "rơi vào chương gần cuối" not in p
+
+
+def test_prompt_dan_y_da_duyet_khong_bi_ep_duong_cang_thang():
+    co = Story(**{**STORY.__dict__, "outline": ("Một", "Hai", "Ba")})
+    assert "ĐƯỜNG CĂNG THẲNG" not in build_story_outline_prompt(BANK, co, "full")
+
+
+async def test_truyen_kho_khong_dan_y_thi_ba_chuong_cuoi_la_day_doi_mat_ha_man():
+    client, chat = _client(_outline(8), [f"Chương số {i}." for i in range(1, 9)])
+
+    await generate_script("x", "y", "z", client=client, fmt="full", story=STORY, bank=BANK)
+
+    prompts = [str(c.args[0]) for c in chat.send_message.await_args_list]
+    assert "chương ĐÁY" in prompts[6]
+    assert "chương ĐỐI MẶT" in prompts[7]
+    assert "chương HẠ MÀN" in prompts[8]
+
+
+async def test_truyen_co_dan_y_da_duyet_thi_chuong_cuoi_giu_luat_cu():
+    co = Story(**{**STORY.__dict__, "outline": ("Bố mất", "Bác Cả đòi đất", "Thảo livestream")})
+    client, chat = _client(_outline(3), ["Một.", "Hai.", "Ba."])
+
+    await generate_script("x", "y", "z", client=client, fmt="full", story=co, bank=BANK)
+
+    prompts = [str(c.args[0]) for c in chat.send_message.await_args_list]
+    assert "HẠ MÀN" not in prompts[3] and "CHƯƠNG KẾT" in prompts[3]

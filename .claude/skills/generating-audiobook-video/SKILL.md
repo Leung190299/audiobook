@@ -91,6 +91,17 @@ The review found the channel choked on hook/script (42-min videos watched 2:42 o
 
 After stage 7, `run_daily.sh` records `shorts_prefix` into the metadata index and marks the story `built` in the bank (see Gotchas).
 
+## Tension curve: low point, showdown, payoff (08/12/2026)
+
+The user listened back and found the stories had no climax. Story 1014 showed why: the whole confrontation sat in one ~800-word chapter, the wrongdoer went silent at the first piece of evidence, the deciding proof was produced by an uncle (`tôi` did nothing to get it), `tôi` was calm and in control from chapter 1, the consequences were one narrated sentence, and the last chapter was 670 words of tea. Rules now in the prompts:
+
+- **Chapter roles by position** (`scripts.prompts.tension_role`): 1 = opening, middle = escalation, third from last = **ĐÁY** (the wrongdoer wins the biggest round in public, `tôi` loses something concrete, no comeback, no "nhịp sảng"), second from last = **ĐỐI MẶT** (one continuous scene, evidence one piece at a time, the wrongdoer counterattacks at least three times with different tactics and swings the room once; stops just before the deciding item is opened), last = **HẠ MÀN** (the item opens, consequences are acted out on the spot, only the last ~100 words are the warm ending).
+- **Every middle chapter ends on a new threat**, never on `tôi` feeling ready. A small win is always answered by the wrongdoer.
+- **The deciding proof is planted earlier and exists because of something `tôi` did** (a call, a copy requested, the right person invited). Nobody stands up to rescue `tôi`.
+- The outline prompt carries the same map (`TENSION_OUTLINE_RULE`) and asks each chapter summary to end with `Cuối chương: …`. Stage 0 (`keywords/prompts.py`) asks the premise for what `tôi` stands to lose and the twist (`TWIST_WORDS` 180–260) for four beats: low point, showdown with three counterattacks, reversal earned by `tôi`, consequence.
+- A bank story with a hand-approved `outline` keeps the old last-two-chapter rules (`tension=False`); its outline already fixes the rhythm.
+- Mechanical checks cannot tell a flat climax from a good one. After changing these prompts, draft one story and read the last three chapters.
+
 ## Background videos
 
 Drop `.mp4` files into `assets/backgrounds/` — that's all. Each episode picks one at random (seeded by the episode stem, so a re-render keeps the same clip). New files are picked up automatically.

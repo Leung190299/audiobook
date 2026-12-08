@@ -120,9 +120,12 @@ def build_chapter_prompt(
     fmt: str = "episodes",
     topic_mode: bool = False,
     title: str = "",
+    tension: bool = True,
 ) -> str:
     if fmt == "full":
-        return _build_full_chapter_prompt(chapter_number, total_chapters, heading, summary, topic_mode, title)
+        return _build_full_chapter_prompt(
+            chapter_number, total_chapters, heading, summary, topic_mode, title, tension
+        )
     if chapter_number == 1:
         structure_rule = (
             "- Đây là CHƯƠNG MỞ ĐẦU: ba câu đầu tiên phải là hành động hoặc lời thoại "
@@ -342,6 +345,100 @@ TOPIC_CHAPTER_VOICE_RULE = (
     "- Giữ giọng kể ngôi 'tôi'. Chương PHẢI có ít nhất 1 miếng hài (thoại mỏ hỗn / so sánh "
     "bất ngờ) và 1 nhịp sảng (kẻ xấu bị bẽ mặt nhỏ).\n"
 )
+# Chương đáy: kẻ xấu phải thắng trọn, một nhịp sảng ở đây xả hết sức ép vừa dồn.
+TOPIC_LOW_POINT_VOICE_RULE = (
+    "- Giữ giọng kể ngôi 'tôi'. Vẫn có 1 miếng hài (một câu mỏ hỗn chua chát, nói ra mà không "
+    "ai cười), nhưng chương này KHÔNG có cảnh kẻ xấu bị bẽ mặt.\n"
+)
+
+# --- Đường căng thẳng (08/12/2026) -------------------------------------------
+#
+# Người dùng nghe lại truyện và thấy "không có cao trào". Đọc tập 1014 thì thấy:
+# cả cuộc đối mặt nằm trong MỘT chương ~800 từ; kẻ xấu cứng họng ngay món bằng chứng
+# đầu tiên; bằng chứng quyết định do một ông bác tự rút ra chứ 'tôi' không làm gì để
+# có nó; 'tôi' bình thản và nắm thế từ chương 1 nên không lúc nào người nghe lo; hậu
+# quả gói trong một câu kể ("phải ký vào giấy cam kết..."); chương kết là 670 từ uống
+# trà. Nguồn của lỗi là dàn ý chỉ dặn "cú lật rơi vào chương gần cuối" và luật kênh
+# "mỗi chương một nhịp sảng" xả sức ép ở mọi chương.
+#
+# Cách chữa (theo phần "冲突戏" của bộ short-drama: kẻ cản đường phải có chiêu, phá
+# thế bằng thứ đã cài từ trước, không nhờ đối thủ tự câm hay người ngoài cứu): ba
+# chương cuối có vai cố định theo vị trí - ĐÁY, ĐỐI MẶT, HẠ MÀN - và mọi chương giữa
+# kết bằng một mối nguy mới.
+TENSION_ROLES = ("mo", "leo", "day", "doi_mat", "ha_man")
+
+
+def tension_role(chapter_number: int, total_chapters: int) -> str:
+    """Vai của chương trên đường căng thẳng, tính từ cuối truyện."""
+    if chapter_number == total_chapters:
+        return "ha_man"
+    if chapter_number == total_chapters - 1 and total_chapters >= 3:
+        return "doi_mat"
+    if chapter_number == 1:
+        return "mo"
+    if chapter_number == total_chapters - 2 and total_chapters >= 5:
+        return "day"
+    return "leo"
+
+
+TENSION_OUTLINE_RULE = """ĐƯỜNG CĂNG THẲNG (bắt buộc; người nghe bỏ đi khi truyện phẳng và 'tôi' lúc nào cũng nắm thế):
+- Chương 1: cảnh tiêu đề hứa, và nói rõ 'tôi' sẽ MẤT gì nếu thua: một thứ cụ thể, có con số
+  (tiền, căn nhà, chỗ làm, một người thân quay lưng).
+- Các chương giữa = LEO THANG: mỗi chương kẻ xấu làm một việc QUÁ ĐÁNG HƠN chương trước (lấy thêm
+  một thứ, kéo thêm một người về phe, chặn một đường lui của 'tôi'). 'Tôi' được thắng nhỏ, nhưng
+  mỗi lần thắng nhỏ đều bị phản đòn ngay sau đó, và chương kết thúc khi một mối nguy MỚI vừa xuất
+  hiện. Không chương nào kết bằng cảnh 'tôi' yên tâm, bình thản, 'mọi thứ đã sẵn sàng'.
+- Trong các chương giữa phải CÀI trước thứ sẽ quyết định cao trào (tờ giấy, người làm chứng, đoạn
+  ghi âm, cuốn sổ): người nghe thấy nó lướt qua nhưng chưa hiểu. Chính 'tôi' phải LÀM một việc cụ
+  thể để có nó (gọi một cuộc điện thoại, xin sao lục, mời đúng người tới).
+  Không ai tự dưng đứng lên cứu 'tôi'; không bằng chứng nào từ trên trời rơi xuống.
+- Chương thứ ba tính từ cuối = ĐÁY: kẻ xấu thắng ván lớn nhất, trước mặt người khác. 'Tôi' mất
+  một thứ thật (một khoản tiền, một đồng minh, cả họ quay lưng) và chưa đáp trả được. Chương dừng
+  ở chỗ thấp nhất.
+- Chương áp chót = ĐỐI MẶT: trước đông người, 'tôi' đưa bằng chứng lớp 1 ra từng món. Kẻ xấu
+  KHÔNG chịu thua: phản đòn ít nhất ba lần bằng ba chiêu khác nhau (chối, kể công, khóc đóng vai
+  nạn nhân, kéo người có mặt về phe, bắt bẻ nguồn gốc tờ giấy) và có lúc kéo được cả phòng nghiêng
+  về phía mình. Chương dừng đúng lúc thứ đã cài sắp được mở ra, chưa mở.
+- Chương cuối = HẠ MÀN: thứ đã cài được mở ra (cú lật), kẻ xấu chống đỡ lần cuối rồi mới sụp;
+  hậu quả diễn ra ngay tại chỗ bằng thoại và hành động (ký giấy, trả chìa khóa, chuyển tiền trước
+  mặt mọi người). Phần kết ấm chỉ là vài câu cuối chương, KHÔNG thành một chương riêng.
+- "summary" của MỖI chương phải kết bằng một vế 'Cuối chương: <ai đang thắng thế, mối nguy mới
+  hoặc thứ vừa mất là gì>'. Tóm tắt chương cài bằng chứng phải ghi rõ 'Cài: <thứ gì, tôi làm gì để có>'."""
+
+_ESCALATE_RULE = (
+    "- Chương LEO THANG: kẻ xấu làm một việc quá đáng hơn chương trước, bằng hành động và lời nói "
+    "cụ thể. Nếu 'tôi' thắng một ván nhỏ thì kẻ xấu phản đòn ngay sau đó. KẾT chương bằng một mối "
+    "nguy mới vừa xuất hiện (một câu thoại hoặc một việc kẻ xấu vừa làm), câu cuối ngắn. KHÔNG kết "
+    "bằng cảnh 'tôi' yên tâm, bình thản hay câu tổng kết 'mọi thứ đã sẵn sàng'. Mối nguy phải tự "
+    "hiện ra qua việc đang xảy ra; đừng viết thẳng các chữ 'mối nguy', 'phản đòn', 'leo thang' trong truyện.\n"
+)
+_LOW_POINT_RULE = (
+    "- Đây là chương ĐÁY: kẻ xấu thắng ván lớn nhất của truyện, trước mặt người khác. 'Tôi' mất một "
+    "thứ cụ thể (nêu con số hoặc tên người vừa quay lưng) và KHÔNG đáp trả được trong chương này. "
+    "Cho người nghe thấy 'tôi' chao đảo bằng việc 'tôi' làm (tay run khi cất tờ giấy, nói hụt câu, "
+    "ngồi lại một mình), không bằng câu kể 'tôi rất buồn'. Dừng chương ở chỗ thấp nhất bằng một câu "
+    "ngắn; không hé lộ kế hoạch, không tự an ủi.\n"
+)
+_SHOWDOWN_RULE = (
+    "- Đây là chương ĐỐI MẶT (nửa đầu cao trào). Viết thành MỘT cảnh liền, diễn ra tại chỗ, phần lớn "
+    "là thoại qua lại; không nhảy thời gian, không kể lướt. 'Tôi' đưa bằng chứng ra TỪNG MÓN một, "
+    "mỗi món kèm một con số. Sau mỗi món kẻ xấu PHẢN ĐÒN bằng một chiêu khác (chối thẳng, kể công, "
+    "khóc đóng vai nạn nhân, kéo người có mặt về phe mình, bắt bẻ nguồn gốc tờ giấy): ít nhất ba "
+    "lượt phản đòn, và có một lượt làm người chung quanh nghiêng về phía kẻ xấu, 'tôi' phải gượng "
+    "lại. Người ngoài cuộc đổi thái độ TỪ TỪ, kể bằng việc họ làm (đặt đũa xuống, kéo ghế ra xa, "
+    "thôi cười). KHÔNG để kẻ xấu cứng họng ngay; KHÔNG dùng câu kể tóm lược kiểu 'không còn đường "
+    "chối cãi', 'cả phòng im phăng phắc', 'trận vả mặt đã giáng xuống'. Dừng chương ĐÚNG lúc thứ "
+    "quyết định sắp được mở ra, chưa mở; câu cuối ngắn.\n"
+)
+_PAYOFF_RULE = (
+    "- Đây là chương HẠ MÀN (nửa sau cao trào và kết). Mở chương ngay tại giây chương trước dừng: "
+    "thứ quyết định được mở ra, và nó có mặt ở đây là NHỜ việc 'tôi' đã làm ở các chương trước "
+    "(nhắc việc đó bằng một câu thoại). Kẻ xấu chống đỡ thêm một hai lần rồi mới sụp. Hậu quả diễn "
+    "ra NGAY TẠI CHỖ, từng bước, bằng thoại và hành động nhìn thấy được (ký giấy, đưa lại chìa khóa, "
+    "chuyển khoản trước mặt mọi người); KHÔNG gói hậu quả trong một câu kể. Đây là cú vả mặt lớn "
+    "nhất của cả truyện. Chỉ khoảng 100 từ cuối chương dành cho phần kết ấm: một hình ảnh hoặc một "
+    "câu thoại nhỏ, không giảng đạo lý, không tổng kết bài học. Không bỏ lửng.\n"
+)
 
 _JSON_QUOTE_RULE = """TUYỆT ĐỐI KHÔNG dùng dấu nháy kép bên trong nội dung chuỗi — muốn trích lời thoại thì
 dùng nháy đơn. Một dấu nháy kép lọt vào giữa chuỗi sẽ làm hỏng cả khối JSON."""
@@ -399,7 +496,7 @@ def build_topic_outline_prompt(
             f"{_fmt_num(lo)}–{_fmt_num(hi)} từ, {c_lo}–{c_hi} chương (khuyến nghị {FULL_TARGET_CHAPTERS})."
         )
         chapters_rule = f"từ {c_lo} đến {c_hi} chương"
-        cliff_rule = ""
+        cliff_rule = "\n\n" + TENSION_OUTLINE_RULE
     else:
         length_rule = (
             f"- {TOTAL_WORDS_RANGE} từ, đúng {TARGET_CHAPTERS} chương, đăng thành {EPISODE_COUNT} TẬP theo ranh giới:\n"
@@ -474,9 +571,13 @@ QUAN TRỌNG: Chỉ trả về DUY NHẤT một khối JSON hợp lệ, không k
 
 
 def _build_full_chapter_prompt(
-    chapter_number: int, total_chapters: int, heading: str, summary: str, topic_mode: bool, title: str = ""
+    chapter_number: int, total_chapters: int, heading: str, summary: str, topic_mode: bool, title: str = "",
+    tension: bool = True,
 ) -> str:
+    """`tension=False`: truyện có dàn ý biên tập tay đã duyệt (chương kết có thể là vĩ thanh),
+    giữ luật cũ cho hai chương cuối thay vì ép vai ĐÁY / ĐỐI MẶT / HẠ MÀN theo vị trí."""
     w_lo, w_hi = full_chapter_words_range()
+    role = tension_role(chapter_number, total_chapters) if tension else ""
     if chapter_number == 1:
         structure_rule = (
             "- Đây là CHƯƠNG MỞ ĐẦU: câu đầu tiên là tình huống xung đột đang diễn ra, câu thứ "
@@ -484,6 +585,14 @@ def _build_full_chapter_prompt(
             + title_scene_rule(title)
             + FIRST_MINUTE_RULE
         )
+    elif role == "ha_man":
+        structure_rule = _PAYOFF_RULE
+    elif role == "doi_mat":
+        structure_rule = _SHOWDOWN_RULE
+    elif role == "day":
+        structure_rule = _LOW_POINT_RULE
+    elif role == "leo":
+        structure_rule = _ESCALATE_RULE
     elif chapter_number == total_chapters:
         structure_rule = (
             "- Đây là CHƯƠNG KẾT: cú vả mặt lớn nhất, kẻ xấu nhận hậu quả rõ ràng, nhân vật "
@@ -493,7 +602,12 @@ def _build_full_chapter_prompt(
         structure_rule = "- Chương áp chót: dồn căng thẳng lên đỉnh, chuẩn bị cho cú vả mặt lớn ở chương kết.\n"
     else:
         structure_rule = ""
-    voice_rule = TOPIC_CHAPTER_VOICE_RULE if topic_mode else ""
+    if not topic_mode:
+        voice_rule = ""
+    elif role == "day":
+        voice_rule = TOPIC_LOW_POINT_VOICE_RULE
+    else:
+        voice_rule = TOPIC_CHAPTER_VOICE_RULE
     return f"""Bây giờ hãy viết ĐẦY ĐỦ nội dung Chương {chapter_number}/{total_chapters}: "{heading}".
 
 Tóm tắt diễn biến chương này theo dàn ý đã thống nhất ở trên: {summary}
@@ -595,6 +709,12 @@ def build_story_outline_prompt(bank, story, fmt: str = "full") -> str:
             + (f"- Nhân vật:\n{cast}\n" if cast else "")
         )
 
+    tension_block = f"\n{TENSION_OUTLINE_RULE}\n" if fmt == "full" and not story.outline else ""
+    twist_rule = (
+        "Cú lật ở trên là thứ được mở ra ở chương cuối; đừng dồn cả cuộc đối mặt vào một chương."
+        if tension_block
+        else "Cú lật ở trên phải rơi vào chương gần cuối và là cao trào vả mặt lớn nhất."
+    )
     if story.outline:
         outline_lines = "\n".join(
             f"  {i}. {line}" for i, line in enumerate(story.outline, start=1)
@@ -622,8 +742,8 @@ Hãy LÊN DÀN Ý (chưa viết nội dung đầy đủ):
 - "chapters": {chapters_rule}
   Mỗi chương có "heading" (ngắn gọn) và "summary" (2-3 câu: diễn biến, miếng hài, nhịp sảng).
   Chương 1 bắt đầu thẳng bằng CÂU MỞ ĐẦU ở trên, không chào hỏi, không dẫn nhập.
-  Cú lật ở trên phải rơi vào chương gần cuối và là cao trào vả mặt lớn nhất.
-- "short_beats": mảng đúng {SHORT_BEAT_COUNT} chuỗi — mỗi chuỗi mô tả một đoạn buồn cười/sảng
+  {twist_rule}
+{tension_block}- "short_beats": mảng đúng {SHORT_BEAT_COUNT} chuỗi — mỗi chuỗi mô tả một đoạn buồn cười/sảng
   nhất (ghi rõ nằm ở chương nào), mỗi đoạn TỰ ĐỨNG ĐƯỢC khi cắt riêng làm video ngắn 30–55 giây.
   Đoạn đầu tiên là đoạn sảng nhất (dùng làm mở đầu video).
 - "thumb_text": chữ in lên ảnh bìa, TỐI ĐA {THUMB_LINE_MAX_WORDS} chữ, phải KHÁC tiêu đề: một câu thoại gây tức

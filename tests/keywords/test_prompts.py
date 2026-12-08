@@ -33,3 +33,31 @@ def test_prompt_cum_ngan_bat_tieu_de_mo_dau_bang_dung_cum():
     assert "PHẢI MỞ ĐẦU bằng nguyên văn 'Viện Dưỡng Lão Tư Nhân'" in p
     dai = build_keyword_story_prompt("truyện audio mẹ kế nuôi con chồng thành tài rồi bị đuổi", [], [], [])
     assert "PHẢI MỞ ĐẦU bằng nguyên văn" not in dai
+
+
+# --- cao trào (08/12/2026: truyện nghe phẳng vì kẻ xấu thua ngay và người ngoài tự cứu 'tôi') ---
+
+
+def test_prompt_tao_truyen_doi_day_phan_don_va_thu_co_the_mat():
+    p = build_keyword_story_prompt("mẹ chồng giữ sổ đỏ", [], [], [])
+    for moc in ("ĐÁY", "ĐỐI MẶT", "phản đòn", "CÚ LẬT", "sẽ MẤT gì nếu thua"):
+        assert moc in p, moc
+    assert "chủ động" in p
+    # Kênh làm video 18-22 phút từ 17/11; câu cũ làm truyện ghi "video 40 phút" vào tình huống.
+    assert "35-45 phút" not in p and "18-22 phút" in p
+
+
+def test_prompt_bien_tap_cu_lat_lop_hai_phai_do_toi_lam_ra():
+    from keywords.prompts import build_keyword_story_edit_prompt
+
+    p = build_keyword_story_edit_prompt("bố mẹ nuôi", '{"title": "X"}', [])
+    assert "CÚ LẬT HAI LỚP" in p
+    assert "NHỜ một việc 'tôi' đã chủ động làm" in p
+    assert "KẺ XẤU PHẢN ĐÒN" in p and "ĐIỂM ĐÁY" in p
+    assert "chính 'tôi' cũng chỉ biết ở cao trào (một người thứ ba" not in p
+
+
+def test_twist_duoc_dai_hon_premise_de_du_bon_moc():
+    from keywords.prompts import PREMISE_WORDS, TWIST_WORDS
+
+    assert TWIST_WORDS[0] >= PREMISE_WORDS[0] and TWIST_WORDS[1] > PREMISE_WORDS[1]

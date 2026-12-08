@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 from keywords.prompts import (
-    BANNED_TITLE_STARTS, PREMISE_WORDS, TITLE_MAX_CHARS, core_phrase, title_case, title_opening,
+    BANNED_TITLE_STARTS, PREMISE_WORDS, TITLE_MAX_CHARS, TWIST_WORDS, core_phrase, title_case, title_opening,
 )
 from keywords.scoring import strip_accents, content_words, phrase_in_text
 from scripts.prompts import MAX_HOOK_WORDS, MAX_QUESTION_WORDS
@@ -80,8 +80,7 @@ def validate_story(data: dict, phrase: str, existing_titles: list[str]) -> list[
         problems.append(f"hook dài quá {MAX_HOOK_WORDS} từ")
     if len(str(data["comment_question"]).split()) > MAX_QUESTION_WORDS:
         problems.append(f"comment_question dài quá {MAX_QUESTION_WORDS} từ")
-    lo, hi = PREMISE_WORDS
-    for key in ("premise", "twist"):
+    for key, (lo, hi) in (("premise", PREMISE_WORDS), ("twist", TWIST_WORDS)):
         n = len(str(data[key]).split())
         if not lo - 20 <= n <= hi + 40:  # nới nhẹ: Gemini đếm từ khác mình
             problems.append(f"{key} có {n} từ, cần {lo}-{hi} từ")
