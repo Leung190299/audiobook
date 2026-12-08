@@ -320,3 +320,22 @@ async def test_truyen_co_dan_y_da_duyet_thi_chuong_cuoi_giu_luat_cu():
 
     prompts = [str(c.args[0]) for c in chat.send_message.await_args_list]
     assert "HẠ MÀN" not in prompts[3] and "CHƯƠNG KẾT" in prompts[3]
+
+
+async def test_dan_y_sai_so_chuong_thi_hoi_lai_va_noi_ro_ly_do(monkeypatch):
+    # 08/12/2026: ChatGPT trả dàn ý 17 chương cho video 20 phút; generator viết luôn
+    # "Chương 1/17" và chỉ bị QA chặn sau khi đã viết hết.
+    monkeypatch.setattr("scripts.generator.FULL_OUTLINE_CHAPTERS", (7, 10))
+    responses = [MagicMock(text=_outline(17)), MagicMock(text=_outline(8))]
+    texts = [f"Chương số {i}." for i in range(1, 9)]
+    responses += [MagicMock(text=t) for t in texts] + [MagicMock(text=_beats_from(texts))]
+    chat = MagicMock()
+    chat.send_message = AsyncMock(side_effect=responses)
+    client = MagicMock()
+    client.start_chat.return_value = chat
+
+    script = await generate_script("x", "y", "z", client=client, fmt="full", story=STORY, bank=BANK)
+
+    assert len(script.chapters) == 8
+    second = str(chat.send_message.await_args_list[1].args[0])
+    assert "17 chương" in second and "7" in second and "9" in second

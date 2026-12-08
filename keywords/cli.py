@@ -225,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="Chỉ in bảng điểm cụm")
     parser.add_argument("--no-llm", action="store_true", help="Chỉ dò kho, không tự viết truyện mới")
     parser.add_argument("--refresh-competitors", action="store_true", help="Bỏ cache, gọi API lại")
-    parser.add_argument("--llm", default=None, help="claude | gemini (mặc định STORY_LLM)")
+    parser.add_argument("--llm", default=None, help="claude | gemini | relay (mặc định STORY_LLM)")
     parser.add_argument("--config", type=Path, default=sources.DEFAULT_CONFIG_PATH)
     parser.add_argument("--cache-dir", type=Path, default=sources.DEFAULT_CACHE_DIR)
     parser.add_argument("--auto-bank", type=Path, default=story_bank.DEFAULT_AUTO_BANK_PATH)

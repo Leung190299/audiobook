@@ -8,7 +8,8 @@ from scripts.topics import TOPICS
 TITLE_MAX_CHARS = 60
 PREMISE_WORDS = (150, 220)
 # 08/12/2026: twist phải chở đủ bốn mốc (đáy, đối mặt, cú lật, hậu quả) nên được dài hơn premise.
-TWIST_WORDS = (180, 260)
+# Lượt thật đầu tiên (ChatGPT) viết 408 rồi 319 từ cho bốn mốc: 180-260 quá chật, nới lên 200-300.
+TWIST_WORDS = (200, 300)
 BANNED_TITLE_STARTS = ("tôi", "trọng sinh", "cô út")
 # Tiền tố thể loại người xem gõ kèm, không phải tên truyện (so không dấu, dài trước).
 _PHRASE_PREFIXES = (

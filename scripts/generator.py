@@ -36,6 +36,10 @@ HEADING_MAX_CHARS = 80
 
 # Số lần hỏi Gemini cho dàn ý trước khi bỏ cuộc. Xem lý do ở generate_script().
 OUTLINE_ATTEMPTS = 3
+# Số chương được nhận khi mô hình tự chia chương cho video full (trùng khoảng QA chấp nhận).
+# 08/12/2026: ChatGPT trả dàn ý 17 chương cho video 20 phút; không kiểm ở đây thì generator
+# viết hết 17 chương rồi mới bị scripts.qa chặn. None = không kiểm.
+FULL_OUTLINE_CHAPTERS: "tuple[int, int] | None" = (7, 10)
 # Giây chờ trước lần thử lại đầu tiên; lần sau nhân đôi, nhân ba.
 RETRY_DELAY_SECONDS = 5
 # Số lần hỏi lại MỘT chương khi Gemini trả lời từ chối hoặc chương cụt. Tập
@@ -57,6 +61,10 @@ LLM_ERRORS = (GeminiError, APIError, AuthError, anthropic.APIError)
 
 class ScriptGenerationError(Exception):
     pass
+
+
+class OutlineShapeError(ScriptGenerationError):
+    """Dàn ý đọc được nhưng sai khuôn (vd sai số chương): hỏi lại và nói rõ lý do."""
 
 
 async def generate_script(
@@ -123,6 +131,19 @@ async def generate_script(
             # phải dừng tay giữa TTS vì "Bà Chó Sủa…" lọt qua.
             if isinstance(outline, dict) and (problem := title_problem(str(outline.get("title", "")))):
                 raise ScriptGenerationError(problem)
+            if (
+                fmt == "full" and FULL_OUTLINE_CHAPTERS and isinstance(outline, dict)
+                and not (story_mode and story.outline)
+            ):
+                n = len(outline.get("chapters") or [])
+                lo, hi = FULL_OUTLINE_CHAPTERS
+                if not lo <= n <= hi:
+                    from scripts.prompts import FULL_CHAPTERS_RANGE
+
+                    raise OutlineShapeError(
+                        f"dàn ý có {n} chương, video này cần từ {FULL_CHAPTERS_RANGE[0]} đến "
+                        f"{FULL_CHAPTERS_RANGE[1]} chương"
+                    )
             if topic_mode and isinstance(outline, dict):
                 title_text = " ".join(str(outline.get("title", "")).split())
                 is_last = attempt == OUTLINE_ATTEMPTS - 1
@@ -142,7 +163,12 @@ async def generate_script(
         except ScriptGenerationError as exc:
             if attempt == OUTLINE_ATTEMPTS - 1:
                 raise
-            if topic_mode:
+            if isinstance(exc, OutlineShapeError):
+                retry_note = (
+                    f"\n\nLƯU Ý: dàn ý trước KHÔNG dùng được vì: {exc}. Chia lại cho đúng số "
+                    "chương (gộp các chương nhỏ), giữ nguyên truyện và giữ đúng vai của ba chương cuối."
+                )
+            elif topic_mode:
                 # Hỏi lại y nguyên thì Gemini hay trả lại đúng dàn ý cũ; nói rõ
                 # vì sao bị loại để lần sau khác đi.
                 retry_note = f"\n\nLƯU Ý: dàn ý trước KHÔNG dùng được vì: {exc}. Hãy làm dàn ý KHÁC."
