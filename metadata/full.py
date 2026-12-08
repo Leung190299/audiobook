@@ -21,7 +21,7 @@ from metadata.seo_generator import SeoCopy, clip_title
 MAX_STORY_TITLE_CHARS = 60
 DEFAULT_CHANNEL_NAME = "Audio Truyện"
 BASE_HASHTAG = "#truyenaudio"
-FULL_CTA = "👉 Đăng ký kênh và bật chuông — truyện mới lên sóng 20h mỗi tối!"
+FULL_CTA = "👉 Đăng ký kênh và bật chuông — truyện mới lên sóng 20h thứ Tư và Chủ nhật!"
 # upload.episodes_cli thay dòng này bằng link playlist của chủ đề (biến .env
 # trong registry), hoặc xoá nếu chưa đặt.
 TOPIC_PLAYLIST_PLACEHOLDER = "📚 Nghe thêm truyện cùng chủ đề: (link playlist)"
@@ -156,7 +156,7 @@ def build_full_description(
 
 
 def full_pinned_comment(comment_question: str) -> str:
-    return f"❓ {comment_question or DEFAULT_SIDE_QUESTION}\n🔔 Truyện mới lên sóng 20h mỗi tối — bật chuông để không lỡ nhé!"
+    return f"❓ {comment_question or DEFAULT_SIDE_QUESTION}\n🔔 Truyện mới lên sóng 20h thứ Tư và Chủ nhật — bật chuông để không lỡ nhé!"
 
 
 def save_full_metadata(

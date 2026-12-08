@@ -27,7 +27,7 @@ from scripts.text_tools import locate_quote, span_within
 FULL_COLD_OPEN_MIN_SECONDS = 20.0
 FULL_COLD_OPEN_MAX_SECONDS = 30.0
 FULL_OUTRO_SECONDS = 8.0
-FULL_OUTRO_BASE = "Truyện mới lên sóng 20h mỗi tối — đăng ký kênh để không bỏ lỡ!"
+FULL_OUTRO_BASE = "Truyện mới lên sóng 20h thứ Tư và Chủ nhật — đăng ký kênh để không bỏ lỡ!"
 
 
 def full_range(chapter_count: int) -> EpisodeRange:

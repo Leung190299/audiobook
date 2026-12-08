@@ -66,7 +66,7 @@ def test_goi_y_truyen_cung_chu_de(tmp_path):
     assert suggest_same_topic("ho_hang_viet", "Chính Nó", jsonl, tmp_path / "none.json") == "Mới Nhất"
     assert suggest_same_topic("", "x", jsonl, tmp_path / "none.json") == ""
     assert "Nghe tiếp: Mới Nhất" in full_outro_text("Câu hỏi?", "Mới Nhất")
-    assert "20h mỗi tối" in full_outro_text()
+    assert "20h thứ Tư và Chủ nhật" in full_outro_text()
 
 
 def test_cli_full_render_mot_video_khong_badge_tap(patched, capsys, monkeypatch, tmp_path):
@@ -95,7 +95,7 @@ def test_cli_full_render_mot_video_khong_badge_tap(patched, capsys, monkeypatch,
     assert props["episodeLabel"] == ""
     assert props["hookText"]
     assert props["outroSeconds"] == 8.0
-    assert "20h mỗi tối" in props["outroText"]
+    assert "20h thứ Tư và Chủ nhật" in props["outroText"]
     assert 20.0 <= props["coldOpenSeconds"] <= 30.0
 
 
