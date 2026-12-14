@@ -178,3 +178,25 @@ def test_viet_bang_claude_co_key_thi_dat(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
     check = check_story_llm()
     assert check.status == OK and check.detail == "claude"
+
+
+def test_viet_bang_claude_cli_ma_khong_thay_lenh_claude_thi_hong(monkeypatch, tmp_path):
+    from preflight.checks import FAIL, check_story_llm
+
+    monkeypatch.setenv("STORY_LLM", "claude-cli")
+    monkeypatch.setenv("STORY_LLM_CLI_BIN", str(tmp_path / "khong-co"))
+    check = check_story_llm()
+    assert check.status == FAIL and "claude" in check.detail
+
+
+def test_viet_bang_claude_cli_thay_lenh_thi_dat_du_khong_co_key(monkeypatch, tmp_path):
+    from preflight.checks import check_story_llm
+
+    lenh = tmp_path / "claude"
+    lenh.write_text("#!/bin/sh\n")
+    lenh.chmod(0o755)
+    monkeypatch.setenv("STORY_LLM", "claude-cli")
+    monkeypatch.setenv("STORY_LLM_CLI_BIN", str(lenh))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    check = check_story_llm()
+    assert check.status == OK and check.detail == "claude-cli"

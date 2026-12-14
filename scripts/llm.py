@@ -5,6 +5,8 @@
     STORY_LLM=gemini   # Gemini web, cần cookie SECURE_1PSID / SECURE_1PSIDTS
     STORY_LLM=relay    # cầu nối tệp: người (hoặc một phiên Claude lái trình duyệt) dán
                        # từng lời dặn vào một khung chat ngoài, vd ChatGPT, rồi lưu câu trả lời
+    STORY_LLM=claude-cli  # Claude Code không màn hình (`claude -p`), chạy bằng gói thuê bao
+                          # đã đăng nhập trên máy: không cần khóa API, không cần cookie
 
 Không đặt STORY_LLM thì có ANTHROPIC_API_KEY là dùng Claude, không thì Gemini.
 `scripts.cli --llm` ghi đè cả hai.
@@ -19,8 +21,11 @@ chương trước.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import shutil
 import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -29,7 +34,11 @@ import anthropic
 CLAUDE = "claude"
 GEMINI = "gemini"
 RELAY = "relay"
-PROVIDERS = (CLAUDE, GEMINI, RELAY)
+CLAUDE_CLI = "claude-cli"
+PROVIDERS = (CLAUDE, GEMINI, RELAY, CLAUDE_CLI)
+# Cùng một mô hình viết nên cùng văn phong (thoại nhiều, đọc chậm hơn Gemini):
+# scripts/prompts.py quy phút ra số từ theo nhóm này.
+CLAUDE_FAMILY = (CLAUDE, CLAUDE_CLI)
 
 DEFAULT_CLAUDE_MODEL = "claude-opus-5-5"
 # Opus 5.5 mặc định effort "medium"; truyện dài 15 chương cần giữ mạch nhân vật
@@ -183,6 +192,138 @@ class RelayClient:
         return RelayChat(self._dir, _RELAY_CHATS[self._key], self._poll, self._timeout)
 
 
+# --- Claude Code không màn hình (14/12/2026) -----------------------------------
+#
+# Khóa API bị từ chối (401), Gemini viết thiếu chữ (13/12: 4293 từ, cần từ 5225), cầu nối
+# thì phải có người ngồi dán. Người dùng bảo "bạn hãy tự viết": lệnh `claude -p` dùng gói
+# thuê bao đã đăng nhập sẵn trên máy (như scripts/director.sh), nên lượt tự động 09:00 vẫn
+# có người viết. Mỗi phiên chat là MỘT session của Claude Code: lượt đầu đặt --session-id,
+# các lượt sau --resume đúng id đó để chương sau nhớ dàn ý và các chương trước.
+CLI_BIN_ENV = "STORY_LLM_CLI_BIN"
+CLI_DIR_ENV = "STORY_LLM_CLI_DIR"
+CLI_MODEL_ENV = "STORY_LLM_CLI_MODEL"      # không đặt: mô hình mặc định của Claude Code trên máy
+CLI_EFFORT_ENV = "STORY_LLM_CLI_EFFORT"    # không đặt: mức mặc định của mô hình
+# Thư mục riêng, ngoài mọi dự án: phiên viết không đọc CLAUDE.md hay bộ nhớ của dự án nào.
+DEFAULT_CLI_DIR = Path.home() / ".cache" / "audiobook-claude-cli"
+CLI_TIMEOUT_SECONDS = 1800.0   # một chương ở mức suy nghĩ cao mất vài phút; nửa giờ là treo
+# Thay hẳn lời dặn hệ thống của Claude Code (vốn dành cho việc lập trình).
+CLI_SYSTEM_PROMPT = (
+    "Bạn là người viết truyện của một kênh truyện audio tiếng Việt. Việc của bạn gồm dàn ý, từng chương "
+    "truyện, tiêu đề và mô tả, và khi được dặn thì cả bảng phân cảnh hay lời tả tranh bằng tiếng Anh cho "
+    "khâu vẽ. Mỗi lượt bạn nhận một lời dặn và chỉ trả về đúng thứ được yêu cầu, đúng định dạng được dặn "
+    "(văn bản thường hay JSON), không lời dẫn, không giải thích, không hỏi lại. Bạn không có công cụ nào: "
+    "mọi thứ viết thẳng vào câu trả lời."
+)
+# .env còn khóa API đã bị từ chối; để lọt xuống thì claude dùng khóa hỏng thay cho gói thuê bao.
+_CLI_ENV_DROP = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+_CLI_BIN_CANDIDATES = ("~/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude")
+
+
+def find_claude_cli() -> str | None:
+    """Đường dẫn lệnh claude. STORY_LLM_CLI_BIN đã đặt thì chỉ dùng đúng nó (đặt sai là báo
+    lỗi chứ không dò tiếp, như CLAUDE_BIN của director.sh); launchd chạy với PATH tối thiểu
+    nên dò thêm mấy chỗ cài quen thuộc."""
+    explicit = os.getenv(CLI_BIN_ENV)
+    if explicit:
+        return explicit if os.access(explicit, os.X_OK) else None
+    found = shutil.which("claude")
+    if found:
+        return found
+    for candidate in _CLI_BIN_CANDIDATES:
+        path = os.path.expanduser(candidate)
+        if os.access(path, os.X_OK):
+            return path
+    return None
+
+
+class ClaudeCliTimeout(RuntimeError):
+    """Một lượt treo quá giờ: không thử lại (năm lần nửa giờ là mất cả buổi dựng)."""
+
+
+class ClaudeCliChat:
+    def __init__(self, binary: str, workdir: Path, timeout: float):
+        self._binary = binary
+        self._workdir = workdir
+        self._timeout = timeout
+        self._session = ""     # rỗng cho tới khi lượt đầu thành công
+        self._model = (os.getenv(CLI_MODEL_ENV) or "").strip()
+        self._effort = (os.getenv(CLI_EFFORT_ENV) or "").strip()
+
+    async def send_message(self, text: str) -> Reply:
+        for attempt in range(len(NETWORK_RETRY_DELAYS) + 1):
+            # Lượt đầu chưa xong thì mỗi lần thử một id mới: claude từ chối id đã ghi dở.
+            session = self._session or str(uuid.uuid4())
+            try:
+                reply = await self._ask(text, session, resume=bool(self._session))
+            except ClaudeCliTimeout:
+                raise
+            except RuntimeError as exc:
+                if attempt == len(NETWORK_RETRY_DELAYS):
+                    raise
+                delay = NETWORK_RETRY_DELAYS[attempt]
+                print(f"Claude Code lỗi ({str(exc)[:200]}), thử lại sau {delay}s...", flush=True)
+                await asyncio.sleep(delay)
+            else:
+                self._session = session
+                return Reply(reply)
+        raise AssertionError("không tới được đây")
+
+    async def _ask(self, text: str, session: str, resume: bool) -> str:
+        cmd = [
+            self._binary, "-p", "--output-format", "json",
+            "--resume" if resume else "--session-id", session,
+            "--tools", "",                 # chỉ viết: không Bash, không đọc/sửa tệp
+            "--strict-mcp-config",         # không nạp máy chủ MCP nào của máy
+            "--setting-sources", "",       # không hook, không plugin, không quyền của người dùng
+            "--disable-slash-commands",
+            "--system-prompt", CLI_SYSTEM_PROMPT,
+        ]
+        if self._model:
+            cmd += ["--model", self._model]
+        if self._effort:
+            cmd += ["--effort", self._effort]
+        env = {k: v for k, v in os.environ.items() if k not in _CLI_ENV_DROP}
+        proc = await asyncio.create_subprocess_exec(
+            *cmd, cwd=self._workdir, env=env,
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        )
+        try:
+            # Lời dặn đi qua stdin: một chương kèm dàn ý dài hơn giới hạn độ dài dòng lệnh.
+            out, err = await asyncio.wait_for(proc.communicate(text.encode("utf-8")), self._timeout)
+        except asyncio.TimeoutError:
+            proc.kill()
+            await proc.wait()
+            raise ClaudeCliTimeout(f"Claude Code quá {self._timeout:g}s chưa trả lời") from None
+        stdout = out.decode("utf-8", "replace").strip()
+        stderr = err.decode("utf-8", "replace").strip()
+        try:
+            data = json.loads(stdout)
+        except json.JSONDecodeError:
+            data = None
+        if proc.returncode != 0 or not isinstance(data, dict) or data.get("is_error"):
+            detail = (data or {}).get("result") if isinstance(data, dict) else None
+            detail = detail or stderr or stdout or "không có lời nhắn"
+            raise RuntimeError(f"Claude Code hỏng (mã {proc.returncode}): {str(detail)[:500]}")
+        return str(data.get("result") or "")
+
+
+class ClaudeCliClient:
+    def __init__(self, binary: Path | str | None = None, workdir: Path | str | None = None,
+                 timeout: float = CLI_TIMEOUT_SECONDS):
+        found = str(binary) if binary else find_claude_cli()
+        if not found:
+            raise RuntimeError(
+                f"STORY_LLM=claude-cli nhưng không thấy lệnh claude ({CLI_BIN_ENV}={os.getenv(CLI_BIN_ENV) or 'trống'})"
+            )
+        self._binary = found
+        self._workdir = Path(workdir or os.getenv(CLI_DIR_ENV) or DEFAULT_CLI_DIR)
+        self._workdir.mkdir(parents=True, exist_ok=True)
+        self._timeout = timeout
+
+    def start_chat(self) -> ClaudeCliChat:
+        return ClaudeCliChat(self._binary, self._workdir, self._timeout)
+
+
 async def make_client(provider: str | None = None):
     """Client có `start_chat()` theo mô hình đã chọn."""
     chosen = resolve_provider(provider)
@@ -190,6 +331,8 @@ async def make_client(provider: str | None = None):
         return ClaudeClient()
     if chosen == RELAY:
         return RelayClient(os.getenv(RELAY_DIR_ENV) or DEFAULT_RELAY_DIR)
+    if chosen == CLAUDE_CLI:
+        return ClaudeCliClient()
     from gemini_webapi import GeminiClient
 
     client = GeminiClient(os.environ["SECURE_1PSID"], os.environ["SECURE_1PSIDTS"])
