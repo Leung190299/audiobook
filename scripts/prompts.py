@@ -207,10 +207,10 @@ def tts_speed(path: Path | None = None) -> float:
 def words_per_second() -> float:
     """Tốc độ đọc dùng để quy phút ra số từ: theo mô hình đang viết truyện,
     nhân với tốc độ đọc đang đặt trong config/voice.yaml."""
-    from scripts.llm import CLAUDE, resolve_provider
+    from scripts.llm import CLAUDE_FAMILY, resolve_provider
 
     try:
-        claude = resolve_provider() == CLAUDE
+        claude = resolve_provider() in CLAUDE_FAMILY
     except ValueError:
         claude = False
     base = CLAUDE_WORDS_PER_SECOND if claude else TTS_WORDS_PER_SECOND

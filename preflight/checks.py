@@ -63,12 +63,21 @@ def check_gemini_cookies() -> Check:
 def check_story_llm() -> Check:
     """Stage 1 viết truyện bằng Claude hay Gemini (scripts/llm.py). Cookie
     Gemini vẫn phải có kể cả khi viết bằng Claude: stage 6 (SEO) còn dùng."""
-    from scripts.llm import CLAUDE, resolve_provider
+    from scripts.llm import CLAUDE, CLAUDE_CLI, find_claude_cli, resolve_provider
 
     try:
         provider = resolve_provider()
     except ValueError as exc:
-        return Check("Mô hình viết truyện", FAIL, str(exc), "Sửa STORY_LLM trong .env: claude hoặc gemini.")
+        return Check("Mô hình viết truyện", FAIL, str(exc),
+                     "Sửa STORY_LLM trong .env: claude, claude-cli, gemini hoặc relay.")
+    if provider == CLAUDE_CLI and not find_claude_cli():
+        return Check(
+            "Mô hình viết truyện",
+            FAIL,
+            "STORY_LLM=claude-cli nhưng không thấy lệnh claude",
+            "Cài Claude Code và đăng nhập (chạy `claude` một lần), hoặc đặt STORY_LLM_CLI_BIN "
+            "trỏ tới lệnh claude.",
+        )
     if provider == CLAUDE and not os.getenv("ANTHROPIC_API_KEY"):
         return Check(
             "Mô hình viết truyện",

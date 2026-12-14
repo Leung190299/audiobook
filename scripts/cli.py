@@ -145,8 +145,9 @@ def main() -> None:
     parser.add_argument(
         "--llm",
         choices=PROVIDERS,
-        help="Mô hình viết truyện: claude (Claude API, cần ANTHROPIC_API_KEY) hoặc "
-        "gemini (cookie web). Mặc định theo STORY_LLM trong .env; không đặt thì có "
+        help="Mô hình viết truyện: claude (Claude API, cần ANTHROPIC_API_KEY), claude-cli "
+        "(Claude Code không màn hình, dùng gói thuê bao đã đăng nhập), gemini (cookie web) "
+        "hoặc relay (cầu nối tệp). Mặc định theo STORY_LLM trong .env; không đặt thì có "
         "ANTHROPIC_API_KEY là dùng claude.",
     )
     args = parser.parse_args()
