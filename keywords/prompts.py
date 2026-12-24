@@ -10,7 +10,8 @@ PREMISE_WORDS = (150, 220)
 # 08/12/2026: twist phải chở đủ bốn mốc (đáy, đối mặt, cú lật, hậu quả) nên được dài hơn premise.
 # Lượt thật đầu tiên (ChatGPT) viết 408 rồi 319 từ cho bốn mốc: 180-260 quá chật, nới lên 200-300.
 TWIST_WORDS = (200, 300)
-BANNED_TITLE_STARTS = ("tôi", "trọng sinh", "cô út")
+# 24/12/2026: bỏ "tôi" theo săn video vượt chuẩn (3/5 video gấp 8-99 lần trung vị kênh mở bằng "Tôi").
+BANNED_TITLE_STARTS = ("trọng sinh", "cô út")
 # Tiền tố thể loại người xem gõ kèm, không phải tên truyện (so không dấu, dài trước).
 _PHRASE_PREFIXES = (
     ("nghe", "truyen", "audio"), ("truyen", "audio"), ("audio", "truyen"), ("nghe", "truyen"),
@@ -96,7 +97,7 @@ LUẬT BẮT BUỘC:
   (người xem gõ gì thì tên truyện có chữ đó), dạng '<kẻ xấu theo quan hệ gia đình> + <hành vi
   quá đáng cụ thể>, <tôi đáp trả bằng một hành động/vật thể>'. Nhân vật chính xưng 'Tôi' trong
   tiêu đề, KHÔNG đặt tên riêng ('Chị Lan') vào tiêu đề; mọi từ phải là từ tiếng Việt thông dụng,
-  đọc to lên nghe xuôi. KHÔNG mở đầu bằng 'Tôi', 'Trọng Sinh' hay 'Cô Út'.{opening_rule}
+  đọc to lên nghe xuôi. KHÔNG mở đầu bằng 'Trọng Sinh' hay 'Cô Út'.{opening_rule}
   Không trùng các tên đã có:
 {avoid}
 - hook: tối đa {MAX_HOOK_WORDS} từ, là câu đầu tiên của chương 1: một câu thoại gắt đang diễn ra

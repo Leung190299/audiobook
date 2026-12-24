@@ -7,7 +7,8 @@ def test_prompt_mang_tu_khoa_chu_de_luat_va_bang_chung():
     assert "Kênh A: Mẹ Chồng Giữ Sổ Đỏ (x2.5)" in p
     assert "- ho_hang_viet:" in p and "- bo_me_trong_sinh:" in p
     assert "Ngôi 'tôi'." in p and "Tên Cũ" in p
-    assert "KHÔNG mở đầu bằng 'Tôi'" in p
+    assert "KHÔNG mở đầu bằng 'Trọng Sinh' hay 'Cô Út'" in p
+    assert "KHÔNG mở đầu bằng 'Tôi'" not in p
     assert "TUYỆT ĐỐI KHÔNG dùng dấu nháy kép" in p
 
 

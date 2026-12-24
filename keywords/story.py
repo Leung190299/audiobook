@@ -49,7 +49,7 @@ def validate_story(data: dict, phrase: str, existing_titles: list[str]) -> list[
     if len(title) > TITLE_MAX_CHARS:
         problems.append(f"title dài {len(title)} ký tự, tối đa {TITLE_MAX_CHARS}")
     if title.lower().startswith(BANNED_TITLE_STARTS):
-        problems.append("title không được mở đầu bằng 'Tôi', 'Trọng Sinh' hay 'Cô Út'")
+        problems.append("title không được mở đầu bằng 'Trọng Sinh' hay 'Cô Út'")
     core = core_phrase(phrase)
     opening = title_opening(phrase)
     if opening and not strip_accents(title).startswith(strip_accents(opening)):
