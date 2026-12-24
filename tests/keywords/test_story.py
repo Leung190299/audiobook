@@ -26,10 +26,23 @@ def test_thieu_truong_bao_ngay():
     assert validate_story(d, PHRASE, []) == ["thiếu trường twist"]
 
 
-def test_tieu_de_phai_mang_tu_khoa_va_khong_mo_dau_bang_toi():
+def test_tieu_de_phai_mang_tu_khoa():
     d = _ok(); d["title"] = "Tôi Mời Công Chứng Đến Bàn Ăn"; d["thumb_keywords"] = ["Công Chứng"]
     problems = validate_story(d, PHRASE, [])
-    assert any("mở đầu" in p for p in problems) and any("từ khóa" in p for p in problems)
+    assert any("từ khóa" in p for p in problems)
+    assert not any("không được mở đầu" in p for p in problems)
+
+
+def test_tieu_de_duoc_mo_dau_bang_toi():
+    # 24/12/2026: săn video vượt chuẩn, 3/5 video gấp 8-99 lần trung vị kênh mở bằng 'Tôi'.
+    d = _ok(); d["title"] = "Tôi Nhìn Thấy Số Nợ Trên Đầu Từng Người Họ Hàng"; d["thumb_keywords"] = ["Số Nợ"]
+    assert validate_story(d, "tôi nhìn thấy số nợ", []) == []
+
+
+def test_van_cam_mo_dau_bang_trong_sinh_va_co_ut():
+    for title in ("Trọng Sinh Về Ngày Mẹ Chồng Giữ Sổ Đỏ", "Cô Út Mẹ Chồng Giữ Sổ Đỏ Tôi Mua"):
+        d = _ok(); d["title"] = title
+        assert any("không được mở đầu" in p for p in validate_story(d, PHRASE, []))
 
 
 def test_bat_cac_gioi_han_do_dai_va_nhay_kep():
